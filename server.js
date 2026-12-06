@@ -112,21 +112,43 @@ function serveStatic(req, res, urlPath) {
   fs.stat(filePath, (err, stat) => {
     if (err || !stat.isFile()) {
       const htmlAttempt = filePath.endsWith('.html') ? null : `${filePath}.html`;
-      if (htmlAttempt && fs.existsSync(htmlAttempt)) return streamFile(res, htmlAttempt);
+      if (htmlAttempt && fs.existsSync(htmlAttempt)) return streamFile(req, res, htmlAttempt);
       return send(res, 404, notFoundPage(), { 'Content-Type': 'text/html; charset=utf-8' });
     }
-    streamFile(res, filePath);
+    streamFile(req, res, filePath);
   });
 }
 
-function streamFile(res, filePath) {
+function streamFile(req, res, filePath) {
   const ext = path.extname(filePath).toLowerCase();
   const type = MIME[ext] || 'application/octet-stream';
-  const cacheControl = ['.html', '.css', '.js'].includes(ext)
-    ? 'no-cache, must-revalidate'
-    : 'public, max-age=86400';
-  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cacheControl });
-  fs.createReadStream(filePath).pipe(res);
+  fs.stat(filePath, (err, stat) => {
+    if (err || !stat.isFile()) return send(res, 404, 'Archivo no encontrado');
+    const cacheControl = ['.html', '.css', '.js'].includes(ext)
+      ? 'no-cache, must-revalidate' : 'public, max-age=86400';
+    const etag = 'W/"' + stat.size.toString(16) + '-' + stat.mtimeMs.toString(16) + '"';
+    const headers = { 'Content-Type': type, 'Cache-Control': cacheControl,
+      'ETag': etag, 'Last-Modified': stat.mtime.toUTCString(), 'X-Content-Type-Options': 'nosniff' };
+    const compressible = /^(text\/|application\/(javascript|json|xml)|image\/svg\+xml)/.test(type);
+    if (compressible) headers.Vary = 'Accept-Encoding';
+    const incoming = req.headers['if-none-match'];
+    if (incoming && incoming.split(',').some(v => v.trim().replace(/^W\//, '') === etag.replace(/^W\//, '') || v.trim() === '*')) {
+      res.writeHead(304, headers); return res.end();
+    }
+    const acceptsGzip = (req.headers['accept-encoding'] || '').split(',').some(entry => {
+      const [name, ...params] = entry.trim().toLowerCase().split(';');
+      const q = params.find(p => /^\s*q\s*=/.test(p));
+      return name.trim() === 'gzip' && (!q || Number(q.split('=')[1]) > 0);
+    });
+    const gzip = compressible && stat.size >= 1024 && acceptsGzip;
+    if (gzip) headers['Content-Encoding'] = 'gzip';
+    else headers['Content-Length'] = stat.size;
+    res.writeHead(200, headers);
+    if (req.method === 'HEAD') return res.end();
+    const source = fs.createReadStream(filePath);
+    const streams = gzip ? [source, require('zlib').createGzip(), res] : [source, res];
+    require('stream').pipeline(...streams, () => {});
+  });
 }
 
 function notFoundPage() {
