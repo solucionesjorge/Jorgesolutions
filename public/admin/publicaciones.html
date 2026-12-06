@@ -170,7 +170,7 @@
     fd.set('section', document.getElementById('p-section').value);
     fd.set('published', document.getElementById('p-published').checked ? 'true' : 'false');
     const file = document.getElementById('p-image').files[0];
-    if (file) fd.set('image', file);
+    if (file) fd.set('image', await window.SJAdmin.optimizePhoto(file));
 
     const url = editingId ? '/api/admin/publications/' + editingId : '/api/admin/publications';
     const method = editingId ? 'PUT' : 'POST';

@@ -261,7 +261,7 @@
       fd.set('available', el.available && el.available.checked ? 'true' : 'false');
       fd.set('inStock', el.inStock && el.inStock.checked ? 'true' : 'false');
       if (el.imageFile && el.imageFile.files && el.imageFile.files[0]) {
-        fd.set('image', el.imageFile.files[0]);
+        fd.set('image', await window.SJAdmin.optimizePhoto(el.imageFile.files[0]));
       }
 
       var url = id ? '/api/admin/products/' + encodeURIComponent(id) : '/api/admin/products';

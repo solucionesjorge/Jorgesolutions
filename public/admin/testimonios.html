@@ -167,7 +167,7 @@
     fd.set('rating', rating);
     fd.set('published', document.getElementById('t-published').checked ? 'true' : 'false');
     const file = document.getElementById('t-photo').files[0];
-    if (file) fd.set('photo', file);
+    if (file) fd.set('photo', await window.SJAdmin.optimizePhoto(file));
 
     const url = editingId ? '/api/admin/testimonials/' + editingId : '/api/admin/testimonials';
     const method = editingId ? 'PUT' : 'POST';
