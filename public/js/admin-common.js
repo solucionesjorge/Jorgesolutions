@@ -56,7 +56,39 @@
     }
   }
 
+  // Reduce fotos nuevas antes de enviarlas. No altera archivos existentes.
+  async function optimizePhoto(file) {
+    if (!file || !/^image\/(jpeg|png)$/.test(file.type) || file.size < 100000) return file;
+    var url, canvas;
+    try {
+      url = URL.createObjectURL(file);
+      var img = new Image();
+      await new Promise(function (resolve, reject) {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = url;
+      });
+      if (!img.naturalWidth || !img.naturalHeight) return file;
+      var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      var ctx = canvas.getContext('2d');
+      if (!ctx || !canvas.toBlob) return file;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/webp', 0.84); });
+      if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file;
+      return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' });
+    } catch (err) {
+      return file;
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+      if (canvas) { canvas.width = 0; canvas.height = 0; }
+    }
+  }
+
   window.SJAdmin = {
+    optimizePhoto: optimizePhoto,
     escapeHtml: escapeHtml,
     requireSession: requireSession,
     logout: logout,
