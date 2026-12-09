@@ -62,7 +62,13 @@ function openDemo(directory, seed){
    const previous=db.current; let openingBank=previous.openingBank; if(Number.isSafeInteger(openingBank)){ for(const sale of previous.sales)if(sale.method==='transfer')openingBank+=sale.total; for(const m of previous.movements)if(m.account==='transfer')openingBank+=['deposit','contribution','bankTransferIn'].includes(m.kind)?m.amount:-m.amount; if(!Number.isSafeInteger(openingBank))throw Error('Saldo bancario fuera de rango'); } db.current={date,items:previous.items,sales:[],movements:[],openingCash,...(Number.isSafeInteger(openingBank)?{openingBank}:{}),closed:false};
    return db.current;
   })},
-  backup(){const dest=path.join(root,'backup-'+crypto.randomUUID()+'.json');fs.copyFileSync(file,dest,fs.constants.COPYFILE_EXCL);return dest}
+  backup(){const dest=path.join(root,'backup-'+crypto.randomUUID()+'.json');const snapshot=fs.readFileSync(file);const fd=fs.openSync(dest,'wx',0o600);try{fs.writeFileSync(fd,snapshot);fs.fsyncSync(fd)}finally{fs.closeSync(fd)}return dest},
+  verifyBackup(backupFile){
+   const snapshot=fs.readFileSync(backupFile),data=JSON.parse(snapshot.toString('utf8'));
+   if(data.version!==1||!data.current||!Array.isArray(data.history))throw Error('Copia incompatible');
+   for(const d of [...data.history,data.current])if(!Array.isArray(d.items)||!Array.isArray(d.sales)||!Array.isArray(d.movements)||typeof d.date!=='string'||!Number.isSafeInteger(d.openingCash)||typeof d.closed!=='boolean')throw Error('Copia incompleta');
+   return {sha256:crypto.createHash('sha256').update(snapshot).digest('hex'),date:data.current.date,days:data.history.length+1};
+  }
  }
 }
 module.exports={openDemo};
@@ -79,7 +85,10 @@ if(require.main===module){
  db.nextDay('2026-12-09',7000);
  assert.equal(db.read().history.length,1);assert.equal(db.read().current.openingBank,12000);
  assert.throws(()=>db.sell({invoice:'001',method:'cash',paid:1000,lines:[{id:'DEMO',qty:1}]}),/duplicada/);
- assert.equal(JSON.parse(fs.readFileSync(db.backup(),'utf8')).current.items[0].stock,3);
+ const backup=db.backup();assert.equal(JSON.parse(fs.readFileSync(backup,'utf8')).current.items[0].stock,3);
+ const verified=db.verifyBackup(backup);assert.equal(verified.days,2);assert.equal(verified.date,'2026-12-09');assert.match(verified.sha256,/^[a-f0-9]{64}$/);
+ const recovery=fs.mkdtempSync(path.join(os.tmpdir(),'sj-recovery-'));
+ try{fs.copyFileSync(backup,path.join(recovery,'demo-state.json'),fs.constants.COPYFILE_EXCL);const restored=openDemo(recovery,seed);assert.deepEqual(restored.read(),db.read());assert.throws(()=>restored.sell({invoice:'001',method:'cash',paid:1000,lines:[{id:'DEMO',qty:1}]}),/duplicada/);const bad=path.join(recovery,'invalid.json');fs.writeFileSync(bad,JSON.stringify({version:1,current:{},history:[]}));assert.throws(()=>db.verifyBackup(bad),/incompleta/)}finally{fs.rmSync(recovery,{recursive:true,force:true})}
  console.log('Pruebas de persistencia local aprobadas');
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 }
