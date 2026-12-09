@@ -10,6 +10,7 @@ function openApplication(directory,seed,accounts){
  whoami:t=>auth.actor(t),
  catalog:t=>service.catalog(auth.actor(t)),
  sell:(t,input)=>service.sell(auth.actor(t),input),
+ movement:(t,input)=>service.movement(auth.actor(t),input),
  close:(t,counted)=>service.close(auth.actor(t),counted),
  finance:t=>service.finance(auth.actor(t)),
  nextDay:(t,date,cash)=>service.nextDay(auth.actor(t),date,cash),
