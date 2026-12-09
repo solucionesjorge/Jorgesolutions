@@ -1,0 +1,30 @@
+# Soluciones Jorge — Gestión Empresarial
+
+Primera versión: especificación aprobada para desarrollo aislado. No desplegar ni usar datos reales hasta completar pruebas, autenticación y almacenamiento persistente.
+
+## Flujo diario
+- Una laptop; ventas y facturas manuales durante el día.
+- Al cierre, operador registra cada factura por número, fecha, productos y cantidades; búsqueda por nombre, modelo o referencia. Evitar duplicados por número de factura.
+- Confirmar pago completo (efectivo/transferencia); importes contables en USD, conversión manual, sin crédito.
+- Validar existencias; descontar stock una sola vez al confirmar. Registrar entradas, devoluciones autorizadas y ajustes con trazabilidad.
+- Conciliar efectivo contado con saldo esperado; registrar diferencias sin borrar historial.
+- Publicar existencias una vez al día, sin precios ni costos en API pública; reintento seguro si falla conexión.
+- Alerta con stock <= 3; lista de reposición y solicitudes de piezas no disponibles.
+
+## Permisos
+- Propietario: administración, precios, costos, ganancias, usuarios, retiros, ajustes y devoluciones.
+- Operador: registrar ventas y cierre, consultar precio de venta y existencias; no cambiar precios ni ver costos o ganancias.
+- Inversionista: lectura únicamente, limitada a lotes autorizados o negocio completo según permisos del propietario.
+- Cliente público: catálogo y disponibilidad, sin datos financieros ni personales.
+
+## Finanzas
+Registrar saldo inicial contado por caja/cuenta, ingresos, gastos, compras, aportes, retiros y transferencias internas (no son ingresos/gastos). Separar efectivo, bancos, inventario al costo, ventas, costo de ventas y ganancias. Guardar costo unitario al vender; no recalcular ventas históricas si cambia el costo. Usar centavos enteros. Costos de compra manuales; importación/aduana detallada fuera de primera versión.
+Cierre: saldo inicial + entradas - salidas = esperado; diferencia = contado - esperado. Ganancia operativa = ventas - costo de ventas - gastos registrados. No confundir reinversión o retiro con gasto. Informes por período y lote de inversión.
+
+## Arquitectura y seguridad
+Servidor actual Node.js con catálogo JSON y autenticación de administrador único. Nuevo módulo aislado requiere roles verificados en servidor, credenciales individuales, sesión segura, CSRF, registros auditables y almacenamiento transaccional persistente (evaluar SQLite local y sincronización HTTPS autenticada con servidor). No almacenar datos reales ni secretos en GitHub público. No depender de almacenamiento efímero de Render. Copias de respaldo y prueba de restauración. Cola local durable con identificadores únicos, sincronización idempotente, manejo de conflictos y cierre pendiente visible. No prometer disponibilidad en tiempo real; mostrar fecha de última sincronización.
+Reutilizar catálogo mediante identificador estable; no duplicar referencias compatibles sin validar compatibilidad. Inventario inicial a partir del recuento físico, sin asumir cantidades.
+Facturas digitales vinculadas a manuales; impresión/PDF futuro; etiquetas existentes y búsqueda por nombre inicialmente. Sin recordatorios de garantía.
+
+## Pruebas de aceptación
+Venta de 2 de 10 deja 8; repetir factura no descuenta otra vez; stock insuficiente se rechaza; al llegar a 3 alerta; diferencia de caja visible; transferencia interna conserva total; retiro no altera ganancia; operador e inversionista no pueden acceder a datos fuera de permisos; desconexión/reintento no duplica ventas; respaldo restaurable; API pública no revela datos privados.
