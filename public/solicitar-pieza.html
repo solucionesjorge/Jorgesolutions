@@ -95,6 +95,8 @@
 <script src="/js/main.js"></script>
 <script>
 document.getElementById('year').textContent = new Date().getFullYear();
+const requestedBrand = new URLSearchParams(location.search).get('brand');
+if (requestedBrand) document.getElementById('r-brand').value = requestedBrand.slice(0,80);
 document.getElementById('request-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('submit-btn');

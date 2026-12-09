@@ -39,7 +39,7 @@ window.SJ_CONFIG = {
   mapsUrl: 'https://maps.app.goo.gl/oXtDwDvNvSbgo59p9?g_st=ac',
   mapsEmbedSrc: 'https://maps.google.com/maps?q=' + encodeURIComponent('Calle 25 #4411 A, entre 44 y 46, Playa, La Habana, Cuba') + '&output=embed',
 
-  description: 'Más de 8 años manteniendo los Geely de Cuba en movimiento. Repuestos originales y alternativos, asesoría especializada y atención rápida para que encuentres exactamente lo que tu vehículo necesita. Tu Geely, en manos de especialistas.',
+  description: 'Desde 2016 mantenemos los Geely de Cuba en movimiento. Repuestos originales y alternativos, asesoría especializada y atención rápida para que encuentres exactamente lo que tu vehículo necesita. Tu Geely, en manos de especialistas.',
 
   // SEO / analítica — opcional. Pega tu propio ID cuando tengas cuentas de
   // Google Analytics / Search Console; si se dejan vacíos, no se activa nada.

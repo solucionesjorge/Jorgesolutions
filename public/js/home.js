@@ -172,9 +172,11 @@
     if (!root) return;
     try {
       var brands = await getJSON('/api/brands');
+      if (!Array.isArray(brands)) return;
       root.innerHTML = brands.flatMap(function(b) {
         return (b.models || []).map(function(m) {
-          return '<a class="btn btn-outline" href="/catalogo.html?brand=' + encodeURIComponent(b.slug) + '&model=' + encodeURIComponent(m.slug) + '">🚗 ' + esc(b.name + ' ' + m.name) + '</a>';
+          var label = b.slug === 'geely' && m.slug === 'emgrand-718' ? '718' : m.name;
+          return '<a class="sj-model-card" href="/catalogo.html?brand=' + encodeURIComponent(b.slug) + '&model=' + encodeURIComponent(m.slug) + '"><span class="sj-model-maker">' + esc(b.name) + '</span><strong>' + esc(label) + '</strong><span class="sj-model-action">Ver repuestos →</span></a>';
         });
       }).join('');
     } catch(err) { console.error('No se pudieron cargar los modelos',err); }
