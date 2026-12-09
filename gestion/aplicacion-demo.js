@@ -35,8 +35,14 @@ if(require.main===module){
  assert.equal(receipt.total,2000);
  assert.equal(app.catalog(clerk)[0].stock,3);
  assert(!Object.hasOwn(app.catalog(clerk)[0],'cost'));
- assert.equal(app.close(operator,7000).difference,0);
- assert.equal(app.finance(owner).current.report.operatingProfit,800);
+ assert.throws(()=>app.movement(clerk,{kind:'expense',account:'cash',amount:100,note:'Prueba'}),/denegado/);
+ assert.throws(()=>app.movement(operator,{kind:'expense',account:'cash',amount:-100,note:'Prueba'}),/inválido/);
+ const movement=app.movement(operator,{kind:'expense',account:'cash',amount:100,note:'Gasto de prueba'});
+ assert.equal(movement.actor,'operator');
+ app.movement(owner,{kind:'withdrawal',account:'cash',amount:200,note:'Retiro de prueba'});
+ assert.equal(app.close(operator,6700).difference,0);
+ assert.throws(()=>app.movement(operator,{kind:'expense',account:'cash',amount:100,note:'Prueba'}),/cerrada/);
+ assert.equal(app.finance(owner).current.report.operatingProfit,700);
  app.logout(owner);assert.throws(()=>app.finance(owner),/Sesión/);
  console.log('Pruebas de aplicación autenticada aprobadas');
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
