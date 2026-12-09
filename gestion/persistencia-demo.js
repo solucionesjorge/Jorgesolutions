@@ -19,6 +19,7 @@ function openDemo(directory, seed){
  function apply(fn){const db=read();const result=fn(db);save(db);return result}
  return {
   read,
+  setOpeningBank(amount,actor){return apply(db=>{const d=db.current;if(d.closed||Number.isSafeInteger(d.openingBank)||db.history.length)throw Error('Saldo inicial ya establecido o jornada no inicial');if(!Number.isSafeInteger(amount)||amount<0)throw Error('Saldo bancario inválido');d.openingBank=amount;d.openingBankAudit={actor,recordedAt:new Date().toISOString()};return {openingBank:amount};})},
   sell(input){return apply(db=>{
    const invoice=String(input.invoice||'').trim().toUpperCase();
    if(db.history.some(d=>d.sales.some(s=>s.invoice===invoice)))throw Error('Factura histórica duplicada');
@@ -71,6 +72,7 @@ if(require.main===module){
  try{
  const seed={date:'2026-12-08',items:[{id:'DEMO',stock:5,price:1000,cost:600}],sales:[],movements:[],openingCash:5000,openingBank:12000,closed:false};
  let db=openDemo(dir,seed);
+ assert.throws(()=>db.setOpeningBank(100,'owner'),/establecido/);
  db.sell({invoice:'001',method:'cash',paid:2000,lines:[{id:'DEMO',qty:2}]});
  db=openDemo(dir,seed);assert.equal(db.read().current.items[0].stock,3);
  assert.equal(db.closeDay(7000).difference,0);
