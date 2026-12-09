@@ -32,3 +32,4 @@ jobs:
           node gestion/cliente-sync.js
           node gestion/cierre-sync.js
           node gestion/configuracion-sync.js
+          node gestion/preparar-catalogo.js --test
