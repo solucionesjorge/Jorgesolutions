@@ -12,6 +12,10 @@ function openService(directory,seed){
    const state=db.sell(input),last=state.sales.at(-1);
    return {invoice:last.invoice,total:last.total,method:last.method,lines:last.lines.map(({id,qty,price})=>({id,qty,price}))};
   },
+  movement(actor,input){
+   requirePermission(actor,'cash.record');
+   return db.recordMovement(input,actor.username||actor.role);
+  },
   close(actor,counted){
    requirePermission(actor,'cash.close');
    const r=db.closeDay(counted);
