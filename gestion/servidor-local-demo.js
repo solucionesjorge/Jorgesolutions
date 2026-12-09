@@ -21,7 +21,21 @@ if(requested){
  for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>process.exit(0));
 }
 const password=crypto.randomBytes(18).toString('hex');
-const accounts=['owner','operator','clerk'].map(role=>createAccount(role,password,role));
+// En modo persistente, generar credenciales independientes únicamente en el primer inicio.
+const roles=['owner','operator','clerk'];
+const accountFile=path.join(dir,'accounts-demo.json');
+let initialPasswords=null,accounts;
+if(requested){
+ if(fs.existsSync(accountFile)){
+  accounts=JSON.parse(fs.readFileSync(accountFile,'utf8'));
+  if(!Array.isArray(accounts)||accounts.length!==roles.length||roles.some(role=>!accounts.some(a=>a.username===role&&a.role===role&&a.active===true&&/^[a-f0-9]{32}$/.test(a.salt)&&/^[a-f0-9]{128}$/.test(a.hash)&&Array.isArray(a.scopes))))throw Error('Configuración de usuarios inválida');
+ }else{
+  initialPasswords=Object.fromEntries(roles.map(role=>[role,crypto.randomBytes(18).toString('hex')]));
+  accounts=roles.map(role=>createAccount(role,initialPasswords[role],role));
+  const fd=fs.openSync(accountFile,'wx',0o600);
+  try{fs.writeFileSync(fd,JSON.stringify(accounts));fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
+ }
+}else accounts=roles.map(role=>createAccount(role,password,role));
 const seed={date:'2026-12-08',items:[{id:'DEMO-001',name:'Filtro de aceite',model:'CK',stock:10,price:1000,cost:600},{id:'DEMO-002',name:'Bomba de gasolina',model:'CK',stock:4,price:10000,cost:7000}],sales:[],movements:[],openingCash:50000,closed:false};
 // DEMO: receptor ficticio, sin tráfico hacia la web real.
 const syncOptions={links:new Map(seed.items.map(p=>[p.id,p.id])),send:async batch=>({accepted:true,key:batch.key})};
@@ -55,4 +69,4 @@ server=http.createServer(async(req,res)=>{
  return json(res,200,result);
  }catch(e){return json(res,400,{error:e.message})}
 });
-server.listen(0,'127.0.0.1',()=>{console.log('SOLO DEMO local: http://127.0.0.1:'+server.address().port);console.log('Usuarios de prueba: owner, operator, clerk. Contraseña temporal: '+password);console.log((requested?'Datos ficticios persistentes: ':'Datos ficticios temporales: ')+dir)});
+server.listen(0,'127.0.0.1',()=>{console.log('SOLO DEMO local: http://127.0.0.1:'+server.address().port);if(!requested)console.log('Usuarios de prueba: owner, operator, clerk. Contraseña temporal: '+password);else if(initialPasswords){for(const role of roles)console.log('Usuario '+role+' | Contraseña inicial: '+initialPasswords[role]);}else console.log('Usuarios persistentes cargados. Usar las contraseñas iniciales.');console.log((requested?'Datos ficticios persistentes: ':'Datos ficticios temporales: ')+dir)});
