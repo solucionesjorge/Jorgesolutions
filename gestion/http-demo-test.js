@@ -38,7 +38,7 @@ async function main(){
  assert.notEqual((await call('/receive',input,owner)).status,200);
  assert.equal((await call('/catalog',{},clerk)).data[0].stock,10);
  const report=(await call('/close',{counted:50400},operator)).data;
- assert.equal(report.difference,0);assert.equal(report.syncStatus,'pending');
+ assert.equal(report.difference,0);assert.equal(report.syncStatus,'pending');assert.equal(report.backupStatus,'confirmed');const bundles=fs.readdirSync(dir).filter(n=>n.startsWith('bundle-'));assert.equal(bundles.length,1);const saved=JSON.parse(JSON.parse(fs.readFileSync(path.join(dir,bundles[0]),'utf8')).payload);assert.equal(saved.state.current.closed,true);assert.equal(saved.queue.rows.length,1);
  assert.notEqual((await call('/publish',{},clerk)).status,200);
  const published=await call('/publish',{},operator);assert.equal(published.status,200);assert.equal(published.data.status,'confirmed');assert.equal(published.data.sent,1);
  assert.equal((await call('/publish',{},operator)).data.sent,0);assert(!Object.hasOwn(report,'operatingProfit'));
