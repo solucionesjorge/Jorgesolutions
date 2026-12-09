@@ -38,3 +38,12 @@ Venta de 2 de 10 deja 8; repetir factura no descuenta otra vez; stock insuficien
 - Probar primero en un entorno de ensayo con datos desechables. Verificar rechazo sin credencial, reintento tras pérdida de conexión, conservación de precios, respaldo y restauración.
 - La aplicación local actual sigue siendo una demostración con credenciales temporales y receptor simulado. No habilitar el endpoint en producción hasta sustituir esa configuración y verificar la instalación.
 - Ante discrepancias, deshabilitar GESTION_SYNC_ENABLED y revisar catálogo y cola; no reenviar manualmente cierres antiguos ni restaurar sin conservar movimientos posteriores.
+
+
+## Respaldo local y recuperación (demostración)
+- Al cerrar la jornada, el servicio guarda un archivo bundle-*.json con estado contable y cola de sincronización. El panel indica si se guardó o si hubo un error. No equivale a una confirmación de recepción en la web.
+- El archivo incluye una huella SHA-256 para detectar corrupción accidental, no cifrado ni autenticación del respaldo. Contiene datos privados: no enviarlo al catálogo, GitHub ni servicios públicos.
+- Conservar una segunda copia en un dispositivo externo protegido y desconectarlo después de verificar la copia. No borrar el original al copiar. Un respaldo en la misma laptop no protege frente a pérdida del disco.
+- Recuperar primero en una carpeta nueva con restoreBundle, nunca sobre la instalación activa. Mantener la sincronización deshabilitada durante la recuperación y conciliar movimientos posteriores y confirmaciones remotas antes de reactivarla.
+- Antes de usar datos reales, falta configurar almacenamiento no temporal, usuarios individuales, protección de archivos en el sistema operativo y una prueba de restauración completa en la laptop. El servidor de demostración actual crea un directorio temporal por ejecución.
+- Prueba inicial: instalar Node.js 22, obtener la rama gestion-empresarial, abrir una terminal en el repositorio y ejecutar `node gestion/http-demo-test.js`. Después ejecutar `node gestion/servidor-local-demo.js` y abrir únicamente la dirección local que muestra la terminal. Usar las credenciales temporales impresas allí y datos ficticios.
