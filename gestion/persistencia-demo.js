@@ -17,7 +17,7 @@ function openDemo(directory, seed){
  }
  if(!fs.existsSync(file))save({version:1,current:seed,history:[]});
  function apply(fn){const db=read();const result=fn(db);save(db);return result}
- return {
+ const api={
   read,
   setOpeningBank(amount,actor){return apply(db=>{const d=db.current;if(d.closed||Number.isSafeInteger(d.openingBank)||db.history.length)throw Error('Saldo inicial ya establecido o jornada no inicial');if(!Number.isSafeInteger(amount)||amount<0)throw Error('Saldo bancario inválido');d.openingBank=amount;d.openingBankAudit={actor,recordedAt:new Date().toISOString()};return {openingBank:amount};})},
   sell(input){return apply(db=>{
@@ -53,7 +53,11 @@ function openDemo(directory, seed){
    db.current.receipts=[...entries,entry];
    return {id,stock:item.stock,entry};
   })},
-  closeDay(counted){return apply(db=>{db.current=close(db.current,counted);return db.current.report})},
+  closeDay(counted){const report=apply(db=>{db.current=close(db.current,counted);return db.current.report});return report},
+  autoBackup(){
+   const state=read();if(!state.current.closed)throw Error('Cerrar jornada primero');
+   const dest=api.backupBundle();return {date:state.current.date,file:dest};
+  },
   nextDay(date,openingCash){return apply(db=>{
    if(!db.current.closed)throw Error('Cerrar jornada anterior primero');
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<=db.current.date)throw Error('Fecha inválida');
@@ -92,7 +96,8 @@ function openDemo(directory, seed){
    for(const d of [...data.history,data.current])if(!Array.isArray(d.items)||!Array.isArray(d.sales)||!Array.isArray(d.movements)||typeof d.date!=='string'||!Number.isSafeInteger(d.openingCash)||typeof d.closed!=='boolean')throw Error('Copia incompleta');
    return {sha256:crypto.createHash('sha256').update(snapshot).digest('hex'),date:data.current.date,days:data.history.length+1};
   }
- }
+ };
+ return api;
 }
 module.exports={openDemo};
 if(require.main===module){
@@ -104,7 +109,9 @@ if(require.main===module){
  assert.throws(()=>db.setOpeningBank(100,'owner'),/establecido/);
  db.sell({invoice:'001',method:'cash',paid:2000,lines:[{id:'DEMO',qty:2}]});
  db=openDemo(dir,seed);assert.equal(db.read().current.items[0].stock,3);
+ assert.throws(()=>db.autoBackup(),/Cerrar jornada/);
  assert.equal(db.closeDay(7000).difference,0);
+ const automatic=db.autoBackup();assert.equal(automatic.date,'2026-12-08');assert(fs.existsSync(automatic.file));
  db.nextDay('2026-12-09',7000);
  assert.equal(db.read().history.length,1);assert.equal(db.read().current.openingBank,12000);
  assert.throws(()=>db.sell({invoice:'001',method:'cash',paid:1000,lines:[{id:'DEMO',qty:1}]}),/duplicada/);
