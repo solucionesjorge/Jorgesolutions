@@ -58,7 +58,7 @@ function openDemo(directory, seed){
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<=db.current.date)throw Error('Fecha inválida');
    if(!Number.isSafeInteger(openingCash)||openingCash<0)throw Error('Saldo inicial inválido');
    db.history.push(db.current);
-   db.current={date,items:db.current.items,sales:[],movements:[],openingCash,closed:false};
+   const previous=db.current; let openingBank=previous.openingBank; if(Number.isSafeInteger(openingBank)){ for(const sale of previous.sales)if(sale.method==='transfer')openingBank+=sale.total; for(const m of previous.movements)if(m.account==='transfer')openingBank+=['deposit','contribution','bankTransferIn'].includes(m.kind)?m.amount:-m.amount; if(!Number.isSafeInteger(openingBank))throw Error('Saldo bancario fuera de rango'); } db.current={date,items:previous.items,sales:[],movements:[],openingCash,...(Number.isSafeInteger(openingBank)?{openingBank}:{}),closed:false};
    return db.current;
   })},
   backup(){const dest=path.join(root,'backup-'+crypto.randomUUID()+'.json');fs.copyFileSync(file,dest,fs.constants.COPYFILE_EXCL);return dest}
@@ -69,13 +69,13 @@ if(require.main===module){
  const assert=require('node:assert/strict'),os=require('node:os');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sj-demo-'));
  try{
- const seed={date:'2026-12-08',items:[{id:'DEMO',stock:5,price:1000,cost:600}],sales:[],movements:[],openingCash:5000,closed:false};
+ const seed={date:'2026-12-08',items:[{id:'DEMO',stock:5,price:1000,cost:600}],sales:[],movements:[],openingCash:5000,openingBank:12000,closed:false};
  let db=openDemo(dir,seed);
  db.sell({invoice:'001',method:'cash',paid:2000,lines:[{id:'DEMO',qty:2}]});
  db=openDemo(dir,seed);assert.equal(db.read().current.items[0].stock,3);
  assert.equal(db.closeDay(7000).difference,0);
  db.nextDay('2026-12-09',7000);
- assert.equal(db.read().history.length,1);
+ assert.equal(db.read().history.length,1);assert.equal(db.read().current.openingBank,12000);
  assert.throws(()=>db.sell({invoice:'001',method:'cash',paid:1000,lines:[{id:'DEMO',qty:1}]}),/duplicada/);
  assert.equal(JSON.parse(fs.readFileSync(db.backup(),'utf8')).current.items[0].stock,3);
  console.log('Pruebas de persistencia local aprobadas');
