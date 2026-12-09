@@ -28,7 +28,8 @@ function openService(directory,seed,syncOptions){
    const r=db.closeDay(counted);
    let syncStatus='disabled';
    if(sync){try{sync.recover();syncStatus=sync.pending().length?'pending':'confirmed'}catch{syncStatus='error'}}
-   return {expected:r.expected,counted:r.counted,difference:r.difference,revenue:r.revenue,transferSales:r.transferSales,lowStock:r.lowStock,syncStatus};
+   let backupStatus='confirmed';try{db.autoBackup()}catch{backupStatus='error'}
+   return {expected:r.expected,counted:r.counted,difference:r.difference,revenue:r.revenue,transferSales:r.transferSales,lowStock:r.lowStock,syncStatus,backupStatus};
   },
   async publish(actor){
    requirePermission(actor,'sync.publish');
@@ -75,7 +76,7 @@ if(require.main===module){
  const receipt=s.sell(operator,{invoice:'001',method:'cash',paid:2000,lines:[{id:'DEMO',qty:2}]});
  assert.equal(receipt.total,2000);assert(!Object.hasOwn(receipt.lines[0],'cost'));
  assert.equal(s.catalog(clerk)[0].stock,3);assert(!Object.hasOwn(s.catalog(clerk)[0],'cost'));
- const report=s.close(operator,7000);assert.equal(report.difference,0);assert(!Object.hasOwn(report,'operatingProfit'));
+ const report=s.close(operator,7000);assert.equal(report.difference,0);assert(!Object.hasOwn(report,'operatingProfit'));assert.equal(report.backupStatus,'confirmed');assert.equal(fs.readdirSync(dir).filter(n=>n.startsWith('bundle-')).length,1);
  assert.equal(s.finance(owner).current.report.operatingProfit,800);
  s.nextDay(operator,'2026-12-09',7000);
  const period=s.financePeriod(owner,'2026-12-08','2026-12-09');assert.equal(period.days,2);assert.equal(period.openDays,1);assert.equal(period.sales,2000);assert.equal(period.cost,1200);assert.equal(period.operatingProfit,800);
