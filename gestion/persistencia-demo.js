@@ -64,16 +64,6 @@ function openDemo(directory, seed){
   })},
   backup(){const dest=path.join(root,'backup-'+crypto.randomUUID()+'.json');const snapshot=fs.readFileSync(file);const fd=fs.openSync(dest,'wx',0o600);try{fs.writeFileSync(fd,snapshot);fs.fsyncSync(fd)}finally{fs.closeSync(fd)}return dest},
   backupBundle(){
-   const state=read(), queueFile=path.join(root,'sync-queue.json');
-   const queue=fs.existsSync(queueFile)?JSON.parse(fs.readFileSync(queueFile,'utf8')):{rows:[],last:null};
-   const payload=JSON.stringify({state,queue});
-   const bundle={version:1,payload,sha256:crypto.createHash('sha256').update(payload).digest('hex')};
-   const dest=path.join(root,'bundle-'+crypto.randomUUID()+'.json');
-   const fd=fs.openSync(dest,'wx',0o600);
-   try{fs.writeFileSync(fd,JSON.stringify(bundle));fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
-   return dest;
-  },
-  backupBundle(){
    // Copia coherente en un único proceso escritor; no sustituye un respaldo externo.
    const state=read(),queuePath=path.join(root,'sync-queue.json');
    const queue=fs.existsSync(queuePath)?JSON.parse(fs.readFileSync(queuePath,'utf8')):{rows:[],last:null};
@@ -86,7 +76,7 @@ function openDemo(directory, seed){
   },
   restoreBundle(backupFile,destination){
    const bundle=JSON.parse(fs.readFileSync(backupFile,'utf8'));
-   if(bundle.format!=='sj-demo-bundle-v1'||typeof bundle.payload!=='string'||crypto.createHash('sha256').update(bundle.payload).digest('hex')!==bundle.sha256)throw Error('Integridad de copia incorrecta');
+   if((bundle.format!=='sj-demo-bundle-v1'&&bundle.version!==1)||typeof bundle.payload!=='string'||crypto.createHash('sha256').update(bundle.payload).digest('hex')!==bundle.sha256)throw Error('Integridad de copia incorrecta');
    const {state,queue}=JSON.parse(bundle.payload);
    if(state?.version!==1||!state.current||!Array.isArray(state.history)||!Array.isArray(queue?.rows))throw Error('Copia incompatible');
    for(const d of [...state.history,state.current])if(!Array.isArray(d.items)||!Array.isArray(d.sales)||!Array.isArray(d.movements)||typeof d.date!=='string'||!Number.isSafeInteger(d.openingCash)||typeof d.closed!=='boolean')throw Error('Copia incompleta');
@@ -122,7 +112,7 @@ if(require.main===module){
  const verified=db.verifyBackup(backup);assert.equal(verified.days,2);assert.equal(verified.date,'2026-12-09');assert.match(verified.sha256,/^[a-f0-9]{64}$/);
  const recovery=fs.mkdtempSync(path.join(os.tmpdir(),'sj-recovery-'));
  try{fs.copyFileSync(backup,path.join(recovery,'demo-state.json'),fs.constants.COPYFILE_EXCL);const restored=openDemo(recovery,seed);assert.deepEqual(restored.read(),db.read());assert.throws(()=>restored.sell({invoice:'001',method:'cash',paid:1000,lines:[{id:'DEMO',qty:1}]}),/duplicada/);const bad=path.join(recovery,'invalid.json');fs.writeFileSync(bad,JSON.stringify({version:1,current:{},history:[]}));assert.throws(()=>db.verifyBackup(bad),/incompleta/)}finally{fs.rmSync(recovery,{recursive:true,force:true})}
- const bundle=JSON.parse(fs.readFileSync(db.backupBundle(),'utf8'));assert.equal(bundle.sha256,crypto.createHash('sha256').update(bundle.payload).digest('hex'));assert.deepEqual(JSON.parse(bundle.payload).state,db.read());assert.deepEqual(JSON.parse(bundle.payload).queue,{rows:[],last:null});
+ const emptyBundle=JSON.parse(fs.readFileSync(db.backupBundle(),'utf8'));assert.equal(emptyBundle.sha256,crypto.createHash('sha256').update(emptyBundle.payload).digest('hex'));assert.deepEqual(JSON.parse(emptyBundle.payload).state,db.read());assert.deepEqual(JSON.parse(emptyBundle.payload).queue,{rows:[],last:null});
  const {openQueue}=require('./cola-sync-demo'),{snapshot}=require('./sincronizacion-demo');
  const q=openQueue(dir),batch=snapshot(db.read().history[0],new Map([['DEMO','web-demo']]));
  q.enqueue(batch);
