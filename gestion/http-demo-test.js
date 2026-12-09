@@ -17,6 +17,12 @@ async function main(){
  const login=async username=>{const r=await call('/login',{username,password});assert.equal(r.status,200);return r.data.token};
  const owner=await login('owner'),operator=await login('operator'),clerk=await login('clerk');
  assert.notEqual((await call('/finance',{},operator)).status,200);
+ assert.match(html,/id="openingBankForm"/);
+ assert.notEqual((await call('/opening-bank',{amount:12000},operator)).status,200);
+ assert.notEqual((await call('/opening-bank',{amount:-1},owner)).status,200);
+ assert.equal((await call('/opening-bank',{amount:12000},owner)).status,200);
+ assert.notEqual((await call('/opening-bank',{amount:13000},owner)).status,200);
+ assert.equal((await call('/finance',{},owner)).data.current.openingBank,12000);
  assert.notEqual((await call('/catalog',{},'falso')).status,200);
  assert.equal((await call('/catalog',{},owner,'https://example.com')).status,403);
  const sale={invoice:'001',method:'cash',paid:2000,lines:[{id:'DEMO-001',qty:2}]};
