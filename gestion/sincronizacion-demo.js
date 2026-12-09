@@ -17,11 +17,12 @@ function reconcile(products,batch,last){
  if(!batch||!Array.isArray(batch.updates)||!/^\d{4}-\d{2}-\d{2}$/.test(batch.date))throw Error('Lote inválido');
  const key=crypto.createHash('sha256').update(JSON.stringify({date:batch.date,updates:batch.updates})).digest('hex');
  if(key!==batch.key)throw Error('Integridad incorrecta');
+ if(Object.keys(batch).sort().join(',')!=='date,key,updates')throw Error('Campos no autorizados');
  if(last?.key===key)return {products,last,changed:false};
  if(last&&batch.date<=last.date)throw Error('Cierre anterior o conflicto de fecha');
  const map=new Map();
  for(const u of batch.updates){
-  if(typeof u.id!=='string'||map.has(u.id)||!Number.isSafeInteger(u.stock)||u.stock<0)throw Error('Actualización inválida');
+  if(!u||Object.keys(u).sort().join(',')!=='id,stock'||typeof u.id!=='string'||!u.id||map.has(u.id)||!Number.isSafeInteger(u.stock)||u.stock<0)throw Error('Actualización inválida');
   map.set(u.id,u.stock);
  }
  const found=new Set();
@@ -47,5 +48,9 @@ if(require.main===module){
  assert.throws(()=>snapshot(day,new Map()),/vinculada/);
  assert.throws(()=>reconcile([],batch,null),/desconocidas/);
  assert.throws(()=>reconcile(products,{...batch,updates:[{id:'web-id',stock:9}]},null),/Integridad/);
+ const privateUpdate={date:batch.date,updates:[{id:'web-id',stock:3,cost:600}]};
+ privateUpdate.key=crypto.createHash('sha256').update(JSON.stringify(privateUpdate)).digest('hex');
+ assert.throws(()=>reconcile(products,privateUpdate,null),/Actualización inválida/);
+ assert.throws(()=>reconcile(products,{...batch,profit:100},null),/Campos no autorizados/);
  console.log('Pruebas de intercambio de existencias aprobadas');
 }
