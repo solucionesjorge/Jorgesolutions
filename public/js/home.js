@@ -129,6 +129,47 @@
     }
   }
 
+  async function loadShowcases() {
+    var root = document.getElementById('home-showcases');
+    if (!root) return;
+    try {
+      var products = await getJSON('/api/products?inStock=1&sort=newest');
+      if (!Array.isArray(products)) return;
+      products = products.filter(function(p) { return p.available !== false && p.inStock !== false && !['e12b225e-d09d-4f45-ad37-2ce96ead5217','7eb9d80b-2ff0-4c20-b35a-96bfc8092dbf'].includes(p.id); });
+      var count = document.getElementById('home-stock-count');
+      if (count) count.textContent = products.length.toLocaleString('es');
+      function card(p) {
+        var price = p.price == null || p.price === '' ? 'Precio a consultar' : '
+  loadCategories();
+  loadPublications();
+})();
+ + Number(p.price).toLocaleString('en-US',{maximumFractionDigits:2}) + ' USD';
+        var link = '/catalogo.html?brand=' + encodeURIComponent(p.brand || '') + '&q=' + encodeURIComponent(p.sku || p.name || '');
+        var msg = 'Hola, me interesa ' + p.name + (p.sku ? ' (' + p.sku + ')' : '') + '. ¿Está disponible?';
+        var wa = typeof window.SJ_WHATSAPP_LINK === 'function' ? window.SJ_WHATSAPP_LINK(msg) : 'https://wa.me/5352467279?text=' + encodeURIComponent(msg);
+        return '<article class="product-card"><a class="product-media" href="' + esc(link) + '">' + (p.image ? '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy">' : '<span class="ph">🔧</span>') + '<span class="product-tag">Disponible</span></a><div class="product-body"><h4>' + esc(p.name) + '</h4><div class="product-sku">' + esc([p.brand,p.model].filter(Boolean).join(' ').toUpperCase()) + '</div><div class="product-price">' + esc(price) + '</div><div class="product-actions"><a class="btn btn-outline" href="' + esc(link) + '">Ver pieza</a><a class="btn btn-primary" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">Consultar</a></div></div></article>';
+      }
+      function section(title, list, subtitle) {
+        if (!list.length) return '';
+        return '<section class="sections" style="padding-top:24px;padding-bottom:24px"><div class="container"><div class="section-head"><h2 class="section-title">' + esc(title) + '</h2><p class="section-sub" style="margin:auto">' + esc(subtitle) + '</p></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px">' + list.slice(0,4).map(card).join('') + '</div><div style="text-align:center;margin-top:20px"><a href="/catalogo.html" class="btn btn-navy">Ver catálogo completo →</a></div></div></section>';
+      }
+      root.innerHTML = section('🔥 Los más vendidos',products.filter(function(p){return p.bestSeller === true;}),'Selección de nuestro equipo según las ventas de la tienda.') + section('🆕 Últimas piezas incorporadas',products,'Descubre las últimas novedades de nuestro catálogo.') + section('🏷️ Ofertas de la semana',products.filter(function(p){return p.weeklyOffer === true;}),'Promociones seleccionadas por Soluciones Jorge.');
+    } catch(err) { console.error('No se pudieron cargar las novedades',err); }
+  }
+  async function loadModels() {
+    var root = document.getElementById('home-models');
+    if (!root) return;
+    try {
+      var brands = await getJSON('/api/brands');
+      root.innerHTML = brands.flatMap(function(b) {
+        return (b.models || []).map(function(m) {
+          return '<a class="btn btn-outline" href="/catalogo.html?brand=' + encodeURIComponent(b.slug) + '&model=' + encodeURIComponent(m.slug) + '">🚗 ' + esc(b.name + ' ' + m.name) + '</a>';
+        });
+      }).join('');
+    } catch(err) { console.error('No se pudieron cargar los modelos',err); }
+  }
+  loadModels();
+  loadShowcases();
   loadBrands();
   loadCategories();
   loadPublications();

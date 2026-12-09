@@ -39,6 +39,8 @@
     inStock: document.getElementById('p-instock'),
     available: document.getElementById('p-available'),
 
+    bestSeller: document.getElementById('p-bestseller'),
+    weeklyOffer: document.getElementById('p-weeklyoffer'),
     cancel: document.getElementById('drawer-cancel'),
     save: document.getElementById('save-btn')
   };
@@ -229,6 +231,8 @@
     if (el.desc) el.desc.value = p ? (p.description || '') : '';
     if (el.inStock) el.inStock.checked = p ? p.inStock !== false : true;
     if (el.available) el.available.checked = p ? p.available !== false : true;
+    if (el.bestSeller) el.bestSeller.checked = !!(p && p.bestSeller);
+    if (el.weeklyOffer) el.weeklyOffer.checked = !!(p && p.weeklyOffer);
     if (el.imageUrl) el.imageUrl.value = '';
     if (el.imageFile) el.imageFile.value = '';
     setPreview(p ? p.image : '');
@@ -260,6 +264,8 @@
       fd.set('imageUrl', el.imageUrl ? el.imageUrl.value.trim() : '');
       fd.set('available', el.available && el.available.checked ? 'true' : 'false');
       fd.set('inStock', el.inStock && el.inStock.checked ? 'true' : 'false');
+      if (el.bestSeller) fd.set('bestSeller', String(el.bestSeller.checked));
+      if (el.weeklyOffer) fd.set('weeklyOffer', String(el.weeklyOffer.checked));
       if (el.imageFile && el.imageFile.files && el.imageFile.files[0]) {
         fd.set('image', await window.SJAdmin.optimizePhoto(el.imageFile.files[0]));
       }

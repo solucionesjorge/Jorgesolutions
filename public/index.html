@@ -123,8 +123,8 @@
       </div>
 
       <div class="hero-stats">
-        <div class="stat"><strong>+8</strong><span>Años de experiencia</span></div>
-        <div class="stat"><strong>4</strong><span>Marcas: Geely, Kia, Hyundai, Toyota</span></div>
+        <div class="stat"><strong>10</strong><span>Años de experiencia</span></div>
+        <div class="stat"><strong id="home-stock-count">—</strong><span>Referencias disponibles</span></div>
         <div class="stat"><strong>100%</strong><span>Asesoría especializada</span></div>
       </div>
 
@@ -143,6 +143,24 @@
   </div>
 </header>
 
+<section class="sections" style="padding-bottom:24px">
+  <div class="container">
+    <div style="background:linear-gradient(120deg,#071d40,#133c71);color:white;border-radius:22px;padding:clamp(24px,5vw,54px);border-left:6px solid #e60012">
+      <div style="font-size:13px;font-weight:700;letter-spacing:1px;color:#dce9ff">🇨🇺 NUESTRA VISIÓN · DESDE 2016</div>
+      <h2 style="font-size:clamp(25px,4vw,40px);line-height:1.2;margin:12px 0 16px;color:white">Desde Cuba, con la mirada puesta en el futuro.</h2>
+      <p style="max-width:760px;line-height:1.8;color:#f0f4ff">Trabajamos cada día para fortalecer la comunidad Geely en Cuba. Soñamos con que, si algún día Geely Global dirige su mirada hacia nuestro mercado, encuentre una comunidad apasionada por sus vehículos y un equipo cubano que, con esfuerzo, conocimiento y compromiso, ha contribuido a mantenerlos en movimiento.</p>
+      <p style="max-width:760px;line-height:1.8;color:#f0f4ff">No esperamos a que lleguen las oportunidades: trabajamos para construirlas. Queremos demostrar que desde Cuba también podemos innovar, crecer y ofrecer un servicio automotriz de excelencia.</p>
+      <p style="font-weight:800;margin:20px 0 0">Soluciones Jorge · Tu solución, no solo la pieza.</p>
+    </div>
+  </div>
+</section>
+<section class="sections" style="padding-top:20px;padding-bottom:24px">
+  <div class="container">
+    <div class="section-head"><h2 class="section-title">Encuentra piezas para tu vehículo</h2><p class="section-sub" style="margin:auto">Selecciona tu modelo y explora el catálogo.</p></div>
+    <div id="home-models" style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px"></div>
+  </div>
+</section>
+<div id="home-showcases"></div>
 <section class="sections" id="catalogo">
   <div class="container">
     <div class="section-head reveal">
@@ -172,13 +190,13 @@
 <section class="about" id="nosotros">
   <div class="about-inner">
     <div class="about-card reveal">
-      <div class="years">+8<small>años en el mercado</small></div>
+      <div class="years">10<small>años en el mercado</small></div>
       <p style="color:rgba(255,255,255,0.85);line-height:1.7;margin:18px 0 0;font-size:15px">Tienda y taller propio en Playa, La Habana, atendiendo particulares, talleres, TCP y MIPYMES de toda Cuba.</p>
     </div>
     <div class="about-text reveal">
       <div class="eyebrow">Sobre nosotros</div>
       <h2 class="section-title">Especialistas en repuestos y servicio automotriz</h2>
-      <p data-sj-text="description">Más de 8 años manteniendo los Geely de Cuba en movimiento. Repuestos originales y alternativos, asesoría especializada y atención rápida para que encuentres exactamente lo que tu vehículo necesita. Tu Geely, en manos de especialistas.</p>
+      <p data-sj-text="description">Desde 2016 mantenemos los Geely de Cuba en movimiento. Repuestos originales y alternativos, asesoría especializada y atención rápida para que encuentres exactamente lo que tu vehículo necesita. Tu Geely, en manos de especialistas.</p>
       <div class="about-badges">
         <span class="pill"><span class="dot-red"></span> Repuestos originales y alternativos</span>
         <span class="pill"><span class="dot-red"></span> Asesoría especializada</span>
@@ -344,7 +362,7 @@
 
 <script src="/js/config.js"></script>
 <script src="/js/main.js"></script>
-<script src="/js/home.js"></script>
+<script src="/js/home.js?v=20261208-2"></script>
 <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>
 </html>

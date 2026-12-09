@@ -577,6 +577,8 @@ async function handleApi(req, res, pathname, query) {
         id: crypto.randomUUID(), brand: value.brand, model: value.model, category: value.category,
         name: value.name, sku: value.sku, price: value.price, stock: value.stock, currency: 'USD', description: value.description,
         image: uploaded || value.imageUrl || '', available: value.available !== false, inStock: value.inStock !== false,
+        bestSeller: fields.bestSeller === 'true' || fields.bestSeller === true,
+        weeklyOffer: fields.weeklyOffer === 'true' || fields.weeklyOffer === true,
         createdAt: new Date().toISOString()
       };
       genericCreate(store.getProducts, store.saveProducts, product);
@@ -606,7 +608,9 @@ async function handleApi(req, res, pathname, query) {
       const patch = {
         brand: value.brand, model: value.model, category: value.category, name: value.name, sku: value.sku,
         price: value.price, stock: value.stock, description: value.description, available: value.available !== false,
-        inStock: value.inStock !== false, image
+        inStock: value.inStock !== false, image,
+        bestSeller: fields.bestSeller === undefined ? existing.bestSeller === true : fields.bestSeller === 'true' || fields.bestSeller === true,
+        weeklyOffer: fields.weeklyOffer === undefined ? existing.weeklyOffer === true : fields.weeklyOffer === 'true' || fields.weeklyOffer === true
       };
       const updated = genericUpdate(store.getProducts, store.saveProducts, id, patch);
       return sendJSON(res, 200, updated);
