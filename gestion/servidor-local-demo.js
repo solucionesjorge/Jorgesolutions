@@ -25,6 +25,7 @@ server=http.createServer(async(req,res)=>{
  case '/me':result=app.whoami(token);break;
  case '/catalog':result=app.catalog(token);break;
  case '/sale':result=app.sell(token,input);break;
+ case '/movement':result=app.movement(token,input);break;
  case '/close':result=app.close(token,input.counted);break;
  case '/finance':result=app.finance(token);break;
  default:return json(res,404,{error:'No disponible'});
