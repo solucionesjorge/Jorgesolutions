@@ -28,7 +28,13 @@ function finalize(products,rows){
  }
  return {items,links};
 }
-module.exports={prepare,finalize};
+// Semilla de ensayo: exclusivamente cantidades y costos ficticios, sin publicación.
+function rehearsal(products){
+ const rows=prepare(products).map(r=>({...r,stockFisico:5,costoCentavos:0}));
+ const {items,links}=finalize(products,rows);
+ return {items:items.map(p=>({...p,cost:Math.floor(p.price/2)})),links};
+}
+module.exports={prepare,finalize,rehearsal};
 if(require.main===module){
  if(process.argv[2]==='--test'){
   const assert=require('node:assert/strict');
@@ -41,7 +47,19 @@ if(require.main===module){
   assert.equal(ready.items[0].stock,3);assert.equal(ready.items[0].price,1000);assert.equal(ready.items[0].cost,600);
   assert.deepEqual(ready.links,[{localId:'a',webId:'a'}]);
   assert.throws(()=>finalize(source,[{...rows[0],webId:'otro'}]),/Vinculación/);
-  console.log('Conciliación de catálogo aprobada');
+  const rehearsalData=rehearsal(source);
+  assert.equal(rehearsalData.items[0].stock,5);assert.equal(rehearsalData.items[0].cost,500);
+  const {openService}=require('./servicio-demo'),os=require('node:os'),path=require('node:path');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sj-catalog-rehearsal-'));
+  try{
+   const service=openService(dir,{date:'2026-12-09',items:rehearsalData.items,sales:[],movements:[],openingCash:0,closed:false},{links:new Map(rehearsalData.links.map(r=>[r.localId,r.webId])),send:async()=>{throw Error('Red deshabilitada para ensayo')}});
+   const owner={role:'owner',active:true},operator={role:'operator',active:true};
+   service.sell(operator,{invoice:'ENSAYO-1',method:'cash',paid:1000,lines:[{id:'a',qty:1}]});
+   assert.equal(service.catalog(operator)[0].stock,4);
+   assert.equal(service.close(operator,1000).syncStatus,'pending');
+   assert.equal(service.finance(owner).current.report.operatingProfit,500);
+  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+  console.log('Conciliación e integración local de catálogo aprobadas');
  }else if(process.argv[2]==='--finalize'){
   const [source,recount,destination]=process.argv.slice(3);
   if(!source||!recount||!destination)throw Error('Uso: --finalize origen.json conciliacion.json inventario-privado.json');
