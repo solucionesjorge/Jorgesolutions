@@ -282,7 +282,7 @@ function validateProductInput(fields) {
 
 function publicProduct(p) {
   if (!p) return p;
-  const { stock, price, currency, ...rest } = p;
+  const { stock, price, currency, _gestionSync, ...rest } = p;
   return rest;
 }
 
@@ -427,6 +427,28 @@ function buildSitemap() {
 // API
 // ============================================================
 async function handleApi(req, res, pathname, query) {
+  // Gestión: habilitación explícita; nunca acepta credenciales del navegador.
+  if (pathname === '/api/gestion/sync') {
+    if (process.env.GESTION_SYNC_ENABLED !== '1' || !process.env.DATA_DIR) {
+      return sendJSON(res, 404, { error: 'No disponible' });
+    }
+    if (req.method !== 'POST') return sendJSON(res, 405, { error: 'Método no permitido' });
+    const { authorized, handleSync } = require('./gestion/seguridad-sync');
+    const secret = process.env.GESTION_SYNC_SECRET;
+    if (!authorized(req.headers.authorization, secret)) return sendJSON(res, 401, { error: 'No autorizado' });
+    if (!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type'] || ''))) return sendJSON(res, 415, { error: 'Formato no admitido' });
+    let batch;
+    try {
+      const raw = await readBody(req);
+      batch = JSON.parse(raw.toString('utf8'));
+    } catch {
+      return sendJSON(res, 400, { error: 'Solicitud inválida' });
+    }
+    const { applyCatalogBatch } = require('./gestion/adaptador-catalogo-web');
+    const result = handleSync({ authorization: req.headers.authorization, secret, batch, apply: b => applyCatalogBatch(store, b) });
+    return sendJSON(res, result.status, result.body, { 'Cache-Control': 'no-store' });
+  }
+
   // --- Autenticación ---
   if (pathname === '/api/admin/login' && req.method === 'POST') {
     const { fields } = await readFields(req);
