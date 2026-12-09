@@ -4,26 +4,27 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 function openQueue(dir){
  fs.mkdirSync(dir,{recursive:true,mode:0o700});
  const file=path.join(dir,'sync-queue.json');
- function read(){return fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):[]}
+ function read(){const raw=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{rows:[],last:null};return Array.isArray(raw)?{rows:raw,last:null}:raw}
  function write(rows){const tmp=file+'.'+crypto.randomUUID();try{fs.writeFileSync(tmp,JSON.stringify(rows),{mode:0o600,flag:'wx'});fs.renameSync(tmp,file)}finally{fs.rmSync(tmp,{force:true})}}
  let sending=false;
  return {
-  pending(){return read()},
+  pending(){return read().rows},
   enqueue(batch){
    if(!batch||!Array.isArray(batch.updates)||!/^\d{4}-\d{2}-\d{2}$/.test(batch.date))throw Error('Lote inválido');
    const clean={date:batch.date,updates:batch.updates.map(u=>({id:u.id,stock:u.stock})),key:batch.key};
    const key=crypto.createHash('sha256').update(JSON.stringify({date:clean.date,updates:clean.updates})).digest('hex');
    if(key!==clean.key)throw Error('Integridad incorrecta');
-   const rows=read();if(rows.some(r=>r.key===key))return false;
+   const state=read(),rows=state.rows;if(state.last?.key===key||rows.some(r=>r.key===key))return false;
+   if(state.last&&clean.date<=state.last.date)throw Error('Cierre ya confirmado o anterior');
    if(rows.some(r=>r.date===clean.date))throw Error('Conflicto de cierre');
-   rows.push(clean);rows.sort((a,b)=>a.date.localeCompare(b.date));write(rows);return true;
+   rows.push(clean);rows.sort((a,b)=>a.date.localeCompare(b.date));write({...state,rows});return true;
   },
   async flush(send){
    if(sending)throw Error('Envío en curso');sending=true;
-   try{let count=0;for(const batch of read()){
+   try{let count=0;for(const batch of read().rows){
     const receipt=await send(batch);
     if(receipt?.key!==batch.key||receipt.accepted!==true)throw Error('Confirmación no válida');
-    write(read().filter(r=>r.key!==batch.key));count++;
+    const state=read();write({rows:state.rows.filter(r=>r.key!==batch.key),last:{date:batch.date,key:batch.key}});count++;
    }return count}finally{sending=false}
   }
  };
@@ -39,6 +40,6 @@ if(require.main===module){
  q=openQueue(dir);assert.equal(q.pending().length,1);
  await assert.rejects(q.flush(async()=>({accepted:true,key:'incorrecta'})),/Confirmación/);
  assert.equal(await q.flush(async b=>({accepted:true,key:b.key})),1);
- assert.equal(q.pending().length,0);console.log('Pruebas de cola persistente aprobadas');
+ assert.equal(q.pending().length,0);q=openQueue(dir);assert(!q.enqueue(batch));assert.equal(q.pending().length,0);console.log('Pruebas de cola persistente aprobadas');
  }finally{fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});
 }
