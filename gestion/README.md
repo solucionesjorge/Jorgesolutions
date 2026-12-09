@@ -28,3 +28,13 @@ Facturas digitales vinculadas a manuales; impresión/PDF futuro; etiquetas exist
 
 ## Pruebas de aceptación
 Venta de 2 de 10 deja 8; repetir factura no descuenta otra vez; stock insuficiente se rechaza; al llegar a 3 alerta; diferencia de caja visible; transferencia interna conserva total; retiro no altera ganancia; operador e inversionista no pueden acceder a datos fuera de permisos; desconexión/reintento no duplica ventas; respaldo restaurable; API pública no revela datos privados.
+
+## Activación controlada de sincronización (pendiente de instalación)
+- Mantener GESTION_SYNC_ENABLED=0 en producción hasta aprobar la instalación local y la conciliación del inventario físico.
+- Confirmar que DATA_DIR en Render apunta a un disco persistente montado y respaldar el catálogo antes de habilitar cambios. La sola existencia de la variable no demuestra persistencia.
+- Generar una credencial aleatoria de 32 bytes o más localmente (por ejemplo, con Node.js crypto.randomBytes(32)); introducirla como GESTION_SYNC_SECRET en Render y en la configuración privada de la laptop. Nunca en GitHub, HTML, chats ni registros.
+- Configurar GESTION_SYNC_ORIGIN con el dominio HTTPS definitivo sin redirección. Verificarlo antes de activar.
+- Vincular los identificadores locales con los identificadores reales del catálogo; comprobar referencias y cantidades contra recuento físico. No importar existencias ficticias.
+- Probar primero en un entorno de ensayo con datos desechables. Verificar rechazo sin credencial, reintento tras pérdida de conexión, conservación de precios, respaldo y restauración.
+- La aplicación local actual sigue siendo una demostración con credenciales temporales y receptor simulado. No habilitar el endpoint en producción hasta sustituir esa configuración y verificar la instalación.
+- Ante discrepancias, deshabilitar GESTION_SYNC_ENABLED y revisar catálogo y cola; no reenviar manualmente cierres antiguos ni restaurar sin conservar movimientos posteriores.
