@@ -10,6 +10,7 @@ function openApplication(directory,seed,accounts,syncOptions){
  whoami:t=>auth.actor(t),
  catalog:t=>service.catalog(auth.actor(t)),
  sell:(t,input)=>service.sell(auth.actor(t),input),
+ receive:(t,input)=>service.receive(auth.actor(t),input),
  movement:(t,input)=>service.movement(auth.actor(t),input),
  close:(t,counted)=>service.close(auth.actor(t),counted),
  publish:t=>service.publish(auth.actor(t)),
