@@ -2,8 +2,8 @@
 // Adaptador local de prueba: identidad resuelta por sesión, no por rol recibido.
 const {createAuth}=require('./autenticacion-demo');
 const {openService}=require('./servicio-demo');
-function openApplication(directory,seed,accounts){
- const auth=createAuth(accounts),service=openService(directory,seed);
+function openApplication(directory,seed,accounts,syncOptions){
+ const auth=createAuth(accounts),service=openService(directory,seed,syncOptions);
  return Object.freeze({
  login:(u,p)=>auth.login(u,p),
  logout:t=>auth.logout(t),
@@ -12,6 +12,7 @@ function openApplication(directory,seed,accounts){
  sell:(t,input)=>service.sell(auth.actor(t),input),
  movement:(t,input)=>service.movement(auth.actor(t),input),
  close:(t,counted)=>service.close(auth.actor(t),counted),
+ publish:t=>service.publish(auth.actor(t)),
  finance:t=>service.finance(auth.actor(t)),
  nextDay:(t,date,cash)=>service.nextDay(auth.actor(t),date,cash),
  backup:t=>service.backup(auth.actor(t))
