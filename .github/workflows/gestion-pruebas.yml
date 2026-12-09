@@ -31,3 +31,4 @@ jobs:
           node gestion/servidor-web-test.js
           node gestion/cliente-sync.js
           node gestion/cierre-sync.js
+          node gestion/configuracion-sync.js
