@@ -1,0 +1,57 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Soluciones Jorge | Cierre diario de prueba</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f9;color:#102c53;font:16px system-ui}header{background:#102c53;color:white;padding:24px;border-bottom:5px solid #d92135}main{max-width:1000px;margin:auto;padding:20px}section{background:white;padding:20px;border-radius:12px;margin-bottom:16px}form{display:flex;gap:10px;flex-wrap:wrap;align-items:end}label{display:grid;gap:5px}input,select,button{font:inherit;padding:10px;border:1px solid #b9c4d2;border-radius:6px}button{background:#102c53;color:white;cursor:pointer}button:disabled{opacity:.5}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:10px;border-bottom:1px solid #ddd}.scroll{overflow:auto}.warning{color:#b51e30}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.cards div{background:#f2f5f9;padding:14px;border-radius:8px}.cards strong{display:block;font-size:24px}h1{margin:0}
+</style><header><h1>SOLUCIONES JORGE</h1>Gestión empresarial · Ventas y caja</header><main><section><strong>DEMOSTRACIÓN · Solo datos ficticios</strong><p>No guarda datos al recargar, no tiene acceso privado ni conexión con la tienda. No introducir datos reales.</p><label>Saldo inicial en caja (USD)<input id="opening" type="number" min="0" max="100000000" step=".01" value="500"></label></section>
+<section><h2>Registrar factura manual</h2><form id="line"><label>Buscar pieza<select id="product"></select></label><label>Cantidad<input id="qty" type="number" min="1" max="100000" step="1" required></label><button>Añadir pieza</button></form><ul id="basket"></ul><form id="invoiceForm"><label>Número de factura<input id="invoice" required maxlength="80"></label><label>Pago<select id="method"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option></select></label><label>Importe pagado USD<input id="paid" type="number" min="0" max="100000000" step=".01" required></label><button>Registrar factura</button></form><p id="total"></p><div class="scroll"><table><thead><tr><th>Factura</th><th>Pago</th><th>Importe</th></tr></thead><tbody id="sales"></tbody></table></div></section>
+<section><h2>Movimientos de efectivo</h2><form id="movement"><label>Tipo<select id="kind"><option value="expense">Gasto</option><option value="withdrawal">Retiro personal</option><option value="purchase">Pago a proveedor</option><option value="bankTransferOut">Depósito bancario (sale de caja)</option><option value="bankTransferIn">Retiro bancario (entra en caja)</option><option value="contribution">Aporte de capital</option></select></label><label>Importe USD<input id="amount" type="number" min=".01" max="100000000" step=".01" required></label><button>Registrar movimiento</button></form><ul id="moves"></ul></section>
+<section><h2>Resumen de la jornada</h2><div class="cards" id="summary"></div><h3>Existencias de prueba</h3><ul id="stock"></ul><form id="closing"><label>Efectivo contado en USD<input id="counted" type="number" min="0" max="100000000" step=".01" required></label><button>Cerrar jornada de prueba</button></form><p id="difference"></p><p id="message" role="status" class="warning"></p></section></main><script>
+function integer(n, label, min=0) {
+  if (!Number.isSafeInteger(n) || n < min) throw new Error(label+' inválido');
+  return n;
+}
+function sum(a,b) { const n=a+b; if(!Number.isSafeInteger(n)) throw new Error('Importe fuera de rango'); return n; }
+function multiply(a,b) { return integer(a*b,'Importe'); }
+function sale(state, input) {
+  const invoice=String(input.invoice||'').trim().toUpperCase();
+  if(!invoice || invoice.length>80) throw new Error('Número de factura obligatorio');
+  if(state.closed) throw new Error('Jornada cerrada');
+  if(state.sales.some(s=>s.invoice===invoice)) throw new Error('Factura duplicada');
+  if(!['cash','transfer'].includes(input.method)) throw new Error('Pago completo requerido');
+  if(!Array.isArray(input.lines)||!input.lines.length) throw new Error('Factura vacía');
+  const next=structuredClone(state);
+  const quantities=new Map();
+  for(const line of input.lines) quantities.set(line.id,sum(quantities.get(line.id)||0,integer(line.qty,'Cantidad',1)));
+  let total=0,cost=0;const lines=[];
+  for(const [id,qty] of quantities){
+    const p=next.items.find(p=>p.id===id);
+    if(!p||p.stock<qty) throw new Error('Existencias insuficientes');
+    integer(p.stock,'Existencias');integer(p.price,'Precio');integer(p.cost,'Costo');
+    p.stock-=qty;
+    total=sum(total,multiply(p.price,qty));cost=sum(cost,multiply(p.cost,qty));
+    lines.push({id,qty,price:p.price,cost:p.cost});
+  }
+  if(integer(input.paid,'Pago')!==total) throw new Error('No se permiten ventas a crédito ni diferencias en el pago');
+  next.sales.push({invoice,method:input.method,total,cost,lines});
+  return next;
+}
+function close(state,counted) {
+  if(state.closed) throw new Error('Jornada cerrada');
+  integer(counted,'Efectivo contado');
+  let expected=integer(state.openingCash,'Saldo inicial'), revenue=0,cost=0,transfers=0,expenses=0;
+  for(const s of state.sales){revenue=sum(revenue,s.total);cost=sum(cost,s.cost);if(s.method==='cash')expected=sum(expected,s.total);else transfers=sum(transfers,s.total);}
+  for(const m of state.movements){integer(m.amount,'Movimiento',1);if(!['cash','transfer'].includes(m.account)||!['expense','purchase','withdrawal','deposit','bankTransferIn','bankTransferOut','contribution'].includes(m.kind))throw new Error('Movimiento inválido');if(m.kind==='expense')expenses=sum(expenses,m.amount);if(m.account==='cash')expected=sum(expected,['deposit','contribution','bankTransferIn'].includes(m.kind)?m.amount:-m.amount);}
+  return {...structuredClone(state),closed:true,report:{expected,counted,difference:sum(counted,-expected),revenue,cost,expenses,operatingProfit:sum(sum(revenue,-cost),-expenses),transferSales:transfers,lowStock:state.items.filter(p=>p.stock<=3).map(p=>p.id)}};
+}
+
+let state={items:[{id:'DEMO-001',name:'Filtro de aceite CK',stock:10,price:1000,cost:600},{id:'DEMO-002',name:'Bomba de gasolina CK',stock:4,price:10000,cost:7000},{id:'DEMO-003',name:'Pastillas delanteras CK',stock:3,price:2500,cost:1500}],sales:[],movements:[],openingCash:50000,closed:false};let basket=[];
+const el=id=>document.getElementById(id), money=n=>'$'+(n/100).toFixed(2), cents=v=>{if(v===''||!Number.isFinite(Number(v)))throw Error('Introduzca un importe');return integer(Math.round(Number(v)*100),'Importe');};
+function setList(id,values){const node=el(id);node.replaceChildren();for(const val of values){const li=document.createElement('li');li.textContent=val;node.append(li)}}
+function basketTotal(){return basket.reduce((t,l)=>t+state.items.find(p=>p.id===l.id).price*l.qty,0)}
+function render(){setList('basket',basket.map(l=>state.items.find(p=>p.id===l.id).name+' × '+l.qty));el('total').textContent='Total factura: '+money(basketTotal());el('sales').replaceChildren();for(const s of state.sales){const tr=document.createElement('tr');for(const v of [s.invoice,s.method==='cash'?'Efectivo':'Transferencia',money(s.total)]){const td=document.createElement('td');td.textContent=v;tr.append(td)}el('sales').append(tr)}setList('moves',state.movements.map(m=>m.label+' · '+money(m.amount)));setList('stock',state.items.map(p=>p.name+': '+p.stock+(p.stock<=3?' — REPONER':'')));const report=state.closed?state.report:close(state,0).report;el('summary').replaceChildren();for(const [label,value] of [['Ventas',report.revenue],['Transferencias por ventas',report.transferSales],['Efectivo esperado',report.expected],['Gastos',report.expenses],['Ganancia operativa',report.operatingProfit]]){const div=document.createElement('div'),strong=document.createElement('strong');div.textContent=label;strong.textContent=money(value);div.append(strong);el('summary').append(div)}if(state.closed){el('difference').textContent='Cierre: contado '+money(report.counted)+' · diferencia '+money(report.difference);document.querySelectorAll('button,input,select').forEach(n=>n.disabled=true)}}
+for(const p of state.items){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;el('product').append(o)}
+function submit(id,fn){el(id).addEventListener('submit',e=>{e.preventDefault();try{if(state.closed)throw Error('Jornada cerrada');fn();el('message').textContent='';render()}catch(err){el('message').textContent=err.message}})}
+el('opening').addEventListener('change',()=>{try{state.openingCash=cents(el('opening').value);render()}catch(err){el('message').textContent=err.message}});
+submit('line',()=>{const id=el('product').value,qty=integer(Number(el('qty').value),'Cantidad',1),p=state.items.find(p=>p.id===id),old=basket.find(l=>l.id===id);if(qty+(old?.qty||0)>p.stock)throw Error('Existencias insuficientes');if(old)old.qty+=qty;else basket.push({id,qty});el('paid').value=(basketTotal()/100).toFixed(2)});
+submit('invoiceForm',()=>{state=sale(state,{invoice:el('invoice').value,method:el('method').value,paid:cents(el('paid').value),lines:basket});basket=[];el('invoice').value='';el('paid').value='';el('opening').disabled=true});
+submit('movement',()=>{const amount=integer(cents(el('amount').value),'Importe',1);state.movements.push({kind:el('kind').value,account:'cash',amount,label:el('kind').selectedOptions[0].textContent});el('amount').value='';el('opening').disabled=true});
+submit('closing',()=>{if(basket.length)throw Error('Hay una factura sin registrar');state=close(state,cents(el('counted').value))});render();
+</script></html>
