@@ -49,4 +49,33 @@ async function main(){
  console.log('Prueba HTTP local aprobada');
  }finally{child.kill();if(dir)fs.rmSync(dir,{recursive:true,force:true})}
 }
-main().catch(e=>{console.error(e);process.exitCode=1});
+async function persistentTest(){
+ const os=require('node:os'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'sj-persistent-test-'));
+ let child;
+ async function start(){
+  child=spawn(process.execPath,[path.join(__dirname,'servidor-local-demo.js')],{stdio:['ignore','pipe','pipe'],env:{...process.env,SJ_DEMO_DATA_DIR:dir}});
+  let output='';
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Error('Inicio persistente agotado')),15000);
+   child.once('exit',code=>{clearTimeout(timer);reject(Error('Servidor terminó: '+code))});
+   child.stdout.on('data',x=>{output+=x;if(/Datos ficticios persistentes: [^\n]+\n/.test(output)){clearTimeout(timer);resolve()}});
+  });
+  const origin=output.match(/http:\/\/127\.0\.0\.1:\d+/)[0],password=output.match(/Contraseña temporal: ([a-f0-9]+)/)[1];
+  async function call(route,data={},token=''){const r=await fetch(origin+route,{method:'POST',headers:{origin,'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(data)});return {status:r.status,data:await r.json()}}
+  const login=await call('/login',{username:'owner',password});assert.equal(login.status,200);
+  return {call,token:login.data.token};
+ }
+ async function stop(){if(!child||child.exitCode!==null)return;await new Promise(resolve=>{child.once('exit',resolve);child.kill('SIGTERM')})}
+ try{
+  let session=await start();
+  const sale={invoice:'RESTART-1',method:'cash',paid:2000,lines:[{id:'DEMO-001',qty:2}]};
+  assert.equal((await session.call('/sale',sale,session.token)).status,200);
+  await stop();session=await start();
+  assert.equal((await session.call('/catalog',{},session.token)).data[0].stock,8);
+  assert.notEqual((await session.call('/sale',sale,session.token)).status,200);
+  assert.equal((await session.call('/finance',{},session.token)).data.current.sales.length,1);
+  await stop();
+  console.log('Prueba de reinicio persistente aprobada');
+ }finally{await stop();fs.rmSync(dir,{recursive:true,force:true})}
+}
+main().then(persistentTest).catch(e=>{console.error(e);process.exitCode=1});
