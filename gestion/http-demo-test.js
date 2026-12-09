@@ -51,7 +51,7 @@ async function main(){
 }
 async function persistentTest(){
  const os=require('node:os'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'sj-persistent-test-'));
- let child;
+ let child, credentials;
  async function start(){
   child=spawn(process.execPath,[path.join(__dirname,'servidor-local-demo.js')],{stdio:['ignore','pipe','pipe'],env:{...process.env,SJ_DEMO_DATA_DIR:dir}});
   let output='';
@@ -60,9 +60,17 @@ async function persistentTest(){
    child.once('exit',code=>{clearTimeout(timer);reject(Error('Servidor terminó: '+code))});
    child.stdout.on('data',x=>{output+=x;if(/Datos ficticios persistentes: [^\n]+\n/.test(output)){clearTimeout(timer);resolve()}});
   });
-  const origin=output.match(/http:\/\/127\.0\.0\.1:\d+/)[0],password=output.match(/Contraseña temporal: ([a-f0-9]+)/)[1];
+  const origin=output.match(/http:\/\/127\.0\.0\.1:\d+/)[0];
+  if(!credentials){credentials=Object.fromEntries([...output.matchAll(/Usuario (owner|operator|clerk) \| Contraseña inicial: ([a-f0-9]+)/g)].map(m=>[m[1],m[2]]));assert.equal(Object.keys(credentials).length,3);assert.equal(new Set(Object.values(credentials)).size,3)}else assert(!output.includes('Contraseña inicial:'));
+  const password=credentials.owner;
   async function call(route,data={},token=''){const r=await fetch(origin+route,{method:'POST',headers:{origin,'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(data)});return {status:r.status,data:await r.json()}}
   const login=await call('/login',{username:'owner',password});assert.equal(login.status,200);
+  assert.notEqual((await call('/login',{username:'owner',password:credentials.clerk})).status,200);
+  const clerk=await call('/login',{username:'clerk',password:credentials.clerk});assert.equal(clerk.status,200);
+  assert.notEqual((await call('/finance',{},clerk.data.token)).status,200);
+  const operator=await call('/login',{username:'operator',password:credentials.operator});assert.equal(operator.status,200);
+  assert.notEqual((await call('/finance',{},operator.data.token)).status,200);
+  const stored=fs.readFileSync(path.join(dir,'accounts-demo.json'),'utf8');for(const p of Object.values(credentials))assert(!stored.includes(p));
   return {call,token:login.data.token};
  }
  async function stop(){if(!child||child.exitCode!==null)return;await new Promise(resolve=>{child.once('exit',resolve);child.kill('SIGTERM')})}
