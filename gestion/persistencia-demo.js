@@ -24,6 +24,15 @@ function openDemo(directory, seed){
    if(db.history.some(d=>d.sales.some(s=>s.invoice===invoice)))throw Error('Factura histórica duplicada');
    db.current=sale(db.current,input);return db.current;
   })},
+  recordMovement(input,actor){return apply(db=>{
+   if(db.current.closed)throw Error('Jornada cerrada');
+   const {kind,account,amount}=input;
+   const note=String(input.note||'').trim();
+   if(!['expense','withdrawal','deposit','contribution'].includes(kind)||!['cash','transfer'].includes(account)||!Number.isSafeInteger(amount)||amount<=0||!note||note.length>500)throw Error('Movimiento inválido');
+   const movement={id:crypto.randomUUID(),kind,account,amount,note,actor,recordedAt:new Date().toISOString()};
+   db.current.movements.push(movement);
+   return movement;
+  })},
   closeDay(counted){return apply(db=>{db.current=close(db.current,counted);return db.current.report})},
   nextDay(date,openingCash){return apply(db=>{
    if(!db.current.closed)throw Error('Cerrar jornada anterior primero');
