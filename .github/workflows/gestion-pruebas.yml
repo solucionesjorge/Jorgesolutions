@@ -2,7 +2,7 @@ name: Pruebas de gestion empresarial
 on:
   push:
     branches: [gestion-empresarial]
-    paths: ['gestion/**', '.github/workflows/gestion-pruebas.yml']
+    paths: ['gestion/**', 'server.js', 'lib/**', '.github/workflows/gestion-pruebas.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,3 +28,4 @@ jobs:
           node gestion/catalogo-sync-persistente.js
           node gestion/adaptador-catalogo-web.js
           node gestion/seguridad-sync.js
+          node gestion/servidor-web-test.js
