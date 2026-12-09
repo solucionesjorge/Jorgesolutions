@@ -1,0 +1,12 @@
+const assert = require('node:assert/strict');
+const { matchesProduct } = require('../lib/product-search');
+const brands = [{slug:'geely',name:'Geely',models:[{slug:'gc6',name:'GC6'},{slug:'emgrand-718',name:'Emgrand 718'},{slug:'ck',name:'CK'},{slug:'mk',name:'MK'},{slug:'fc',name:'FC'}]},{slug:'kia',name:'Kia'}];
+const categories = [{slug:'direccion',name:'Dirección'}];
+const products = [{name:'Bomba hidráulica',brand:'geely',model:'gc6',category:'direccion'},{name:'Bomba de agua',brand:'kia'},{name:'Amortiguadores delanteros',brand:'geely',model:'ck'},{name:'Filtro',brand:'geely',model:'emgrand-718'},{name:'Bomba combustible',brand:'geely',model:'mk'},{name:'Kit embrague',brand:'geely',model:'fc'}];
+const find = q => products.filter(p=>matchesProduct(p,q,brands,categories));
+assert.equal(find('bomba').length,3); assert.equal(find('bombas').length,3);
+for(const q of ['GC6','GS6','GSC6','S6','bomba hidraulica gc6','dirección']) assert.equal(find(q)[0],products[0]);
+for(const q of ['718','EC7']) assert.equal(find(q)[0],products[3]);
+assert.equal(find('CK')[0],products[2]); assert.equal(find('MK')[0],products[4]); assert.equal(find('FC')[0],products[5]);
+assert.equal(find('Kia')[0],products[1]); assert.equal(find('bomba CK').length,0);
+console.log('Búsquedas verificadas');

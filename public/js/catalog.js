@@ -146,6 +146,7 @@
 
   function updateTitle() {
     if (!titleEl) return;
+    if (state.q) { titleEl.textContent = 'Resultados para «' + state.q + '» · ' + state.products.length + ' piezas'; return; }
     if (state.brand && state.category) titleEl.textContent = nameOfCategory(state.category) + ' · ' + nameOfBrand(state.brand);
     else if (state.brand) titleEl.textContent = 'Piezas para ' + nameOfBrand(state.brand);
     else if (state.category) titleEl.textContent = nameOfCategory(state.category);
@@ -313,6 +314,10 @@
     searchForm.addEventListener('submit', function (ev) {
       ev.preventDefault();
       state.q = searchInput ? searchInput.value.trim() : '';
+      // Cada búsqueda escrita empieza en todo el catálogo, sin filtros anteriores.
+      state.brand = ''; state.model = ''; state.category = ''; state.inStock = false;
+      if (inStockCheck) inStockCheck.checked = false;
+      renderBrandTabs(); renderModelSelect(); renderChips();
       load();
     });
   }
