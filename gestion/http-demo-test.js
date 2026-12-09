@@ -25,12 +25,18 @@ async function main(){
  assert.notEqual((await call('/sale',sale,operator)).status,200);
  const catalog=(await call('/catalog',{},clerk)).data;
  assert.equal(catalog[0].stock,8);assert(!Object.hasOwn(catalog[0],'cost'));
- const report=(await call('/close',{counted:52000},operator)).data;
+ const input={id:'DEMO-001',qty:2,unitCost:800,account:'cash',reference:'COMPRA-1'};
+ assert.notEqual((await call('/receive',input,operator)).status,200);
+ assert.notEqual((await call('/receive',input,clerk)).status,200);
+ const received=await call('/receive',input,owner);assert.equal(received.status,200);assert.equal(received.data.stock,10);assert.equal(received.data.entry.newCost,640);
+ assert.notEqual((await call('/receive',input,owner)).status,200);
+ assert.equal((await call('/catalog',{},clerk)).data[0].stock,10);
+ const report=(await call('/close',{counted:50400},operator)).data;
  assert.equal(report.difference,0);assert.equal(report.syncStatus,'pending');
  assert.notEqual((await call('/publish',{},clerk)).status,200);
  const published=await call('/publish',{},operator);assert.equal(published.status,200);assert.equal(published.data.status,'confirmed');assert.equal(published.data.sent,1);
  assert.equal((await call('/publish',{},operator)).data.sent,0);assert(!Object.hasOwn(report,'operatingProfit'));
- const finance=(await call('/finance',{},owner)).data;assert.equal(finance.current.report.operatingProfit,800);
+ const finance=(await call('/finance',{},owner)).data;assert.equal(finance.current.report.operatingProfit,800);assert.equal(finance.current.sales[0].cost,1200);assert.equal(finance.current.movements[0].kind,'purchase');
  await call('/logout',{},owner);assert.notEqual((await call('/finance',{},owner)).status,200);
  console.log('Prueba HTTP local aprobada');
  }finally{child.kill();if(dir)fs.rmSync(dir,{recursive:true,force:true})}
