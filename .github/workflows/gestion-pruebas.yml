@@ -29,3 +29,4 @@ jobs:
           node gestion/adaptador-catalogo-web.js
           node gestion/seguridad-sync.js
           node gestion/servidor-web-test.js
+          node gestion/cliente-sync.js
