@@ -142,21 +142,29 @@
       var count = document.getElementById('home-stock-count');
       if (count) count.textContent = products.length.toLocaleString('es');
       function card(p) {
-        var price = p.price == null || p.price === '' ? 'Precio a consultar' : '
-  loadCategories();
-  loadPublications();
-})();
- + Number(p.price).toLocaleString('en-US',{maximumFractionDigits:2}) + ' USD';
+        var price = p.price == null || p.price === '' ? 'Precio a consultar' : '$' + Number(p.price).toLocaleString('en-US',{maximumFractionDigits:2}) + ' USD';
         var link = '/catalogo.html?brand=' + encodeURIComponent(p.brand || '') + '&q=' + encodeURIComponent(p.sku || p.name || '');
         var msg = 'Hola, me interesa ' + p.name + (p.sku ? ' (' + p.sku + ')' : '') + '. ¿Está disponible?';
         var wa = typeof window.SJ_WHATSAPP_LINK === 'function' ? window.SJ_WHATSAPP_LINK(msg) : 'https://wa.me/5352467279?text=' + encodeURIComponent(msg);
         return '<article class="product-card"><a class="product-media" href="' + esc(link) + '">' + (p.image ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' : '<span class="ph">🔧</span>') + '<span class="product-tag">Disponible</span></a><div class="product-body"><h4>' + esc(p.name) + '</h4><div class="product-sku">' + esc([p.brand,p.model].filter(Boolean).join(' ').toUpperCase()) + '</div><div class="product-price">' + esc(price) + '</div><div class="product-actions"><a class="btn btn-outline" href="' + esc(link) + '">Ver pieza</a><a class="btn btn-primary" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">Consultar</a></div></div></article>';
       }
+      var groups = [];
       function section(title, list, subtitle) {
         if (!list.length) return '';
-        return '<section class="sections" style="padding-top:24px;padding-bottom:24px"><div class="container"><div class="section-head"><h2 class="section-title">' + esc(title) + '</h2><p class="section-sub" style="margin:auto">' + esc(subtitle) + '</p></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px">' + list.slice(0,4).map(card).join('') + '</div><div style="text-align:center;margin-top:20px"><a href="/catalogo.html" class="btn btn-navy">Ver catálogo completo →</a></div></div></section>';
+        var index = groups.push(list) - 1;
+        return '<section class="sections" style="padding-top:24px;padding-bottom:24px"><div class="container"><div class="section-head"><h2 class="section-title">' + esc(title) + '</h2><p class="section-sub" style="margin:auto">' + esc(subtitle) + '</p></div><div data-sj-group="' + index + '" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px">' + list.slice(0,12).map(card).join('') + '</div>' + (list.length > 12 ? '<button class="btn btn-outline sj-more-pieces" data-sj-more="' + index + '" type="button">Mostrar más piezas (' + (list.length - 12) + ' restantes)</button>' : '') + '<div style="text-align:center;margin-top:20px"><a href="/catalogo.html" class="btn btn-navy">Ver catálogo completo →</a></div></div></section>';
       }
       root.innerHTML = section('🔥 Los más vendidos',products.filter(function(p){return p.bestSeller === true;}),'Selección de nuestro equipo según las ventas de la tienda.') + section('🆕 Últimas piezas incorporadas',products,'Descubre las últimas novedades de nuestro catálogo.') + section('🏷️ Ofertas de la semana',products.filter(function(p){return p.weeklyOffer === true;}),'Promociones seleccionadas por Soluciones Jorge.');
+      root.querySelectorAll('[data-sj-more]').forEach(function(btn) {
+        var index = Number(btn.dataset.sjMore), offset = 12, list = groups[index];
+        var grid = root.querySelector('[data-sj-group="' + index + '"]');
+        btn.addEventListener('click', function() {
+          grid.insertAdjacentHTML('beforeend', list.slice(offset, offset + 12).map(card).join(''));
+          offset += 12;
+          if (offset >= list.length) btn.remove();
+          else btn.textContent = 'Mostrar más piezas (' + (list.length - offset) + ' restantes)';
+        });
+      });
     } catch(err) { console.error('No se pudieron cargar las novedades',err); }
   }
   async function loadModels() {
