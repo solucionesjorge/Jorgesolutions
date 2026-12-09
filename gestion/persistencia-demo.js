@@ -1,0 +1,55 @@
+'use strict';
+// Prototipo de persistencia local, exclusivamente para pruebas.
+// Un solo proceso escritor. No usar para datos reales ni exponer a Internet.
+const fs=require('node:fs');
+const path=require('node:path');
+const crypto=require('node:crypto');
+const {sale,close}=require('./ventas-caja-demo');
+function openDemo(directory, seed){
+ const root=path.resolve(directory);fs.mkdirSync(root,{recursive:true,mode:0o700});
+ const file=path.join(root,'demo-state.json');
+ function read(){return JSON.parse(fs.readFileSync(file,'utf8'))}
+ function save(value){
+  const tmp=path.join(root,crypto.randomUUID()+'.tmp');
+  const fd=fs.openSync(tmp,'wx',0o600);
+  try{fs.writeFileSync(fd,JSON.stringify(value,null,2));fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
+  try{fs.renameSync(tmp,file)}catch(e){fs.rmSync(tmp,{force:true});throw e}
+ }
+ if(!fs.existsSync(file))save({version:1,current:seed,history:[]});
+ function apply(fn){const db=read();const result=fn(db);save(db);return result}
+ return {
+  read,
+  sell(input){return apply(db=>{
+   const invoice=String(input.invoice||'').trim().toUpperCase();
+   if(db.history.some(d=>d.sales.some(s=>s.invoice===invoice)))throw Error('Factura histórica duplicada');
+   db.current=sale(db.current,input);return db.current;
+  })},
+  closeDay(counted){return apply(db=>{db.current=close(db.current,counted);return db.current.report})},
+  nextDay(date,openingCash){return apply(db=>{
+   if(!db.current.closed)throw Error('Cerrar jornada anterior primero');
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<=db.current.date)throw Error('Fecha inválida');
+   if(!Number.isSafeInteger(openingCash)||openingCash<0)throw Error('Saldo inicial inválido');
+   db.history.push(db.current);
+   db.current={date,items:db.current.items,sales:[],movements:[],openingCash,closed:false};
+   return db.current;
+  })},
+  backup(){const dest=path.join(root,'backup-'+crypto.randomUUID()+'.json');fs.copyFileSync(file,dest,fs.constants.COPYFILE_EXCL);return dest}
+ }
+}
+module.exports={openDemo};
+if(require.main===module){
+ const assert=require('node:assert/strict'),os=require('node:os');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sj-demo-'));
+ try{
+ const seed={date:'2026-12-08',items:[{id:'DEMO',stock:5,price:1000,cost:600}],sales:[],movements:[],openingCash:5000,closed:false};
+ let db=openDemo(dir,seed);
+ db.sell({invoice:'001',method:'cash',paid:2000,lines:[{id:'DEMO',qty:2}]});
+ db=openDemo(dir,seed);assert.equal(db.read().current.items[0].stock,3);
+ assert.equal(db.closeDay(7000).difference,0);
+ db.nextDay('2026-12-09',7000);
+ assert.equal(db.read().history.length,1);
+ assert.throws(()=>db.sell({invoice:'001',method:'cash',paid:1000,lines:[{id:'DEMO',qty:1}]}),/duplicada/);
+ assert.equal(JSON.parse(fs.readFileSync(db.backup(),'utf8')).current.items[0].stock,3);
+ console.log('Pruebas de persistencia local aprobadas');
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+}
