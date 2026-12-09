@@ -7,7 +7,9 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sj-local-demo-'));
 const password=crypto.randomBytes(18).toString('hex');
 const accounts=['owner','operator','clerk'].map(role=>createAccount(role,password,role));
 const seed={date:'2026-12-08',items:[{id:'DEMO-001',name:'Filtro de aceite',model:'CK',stock:10,price:1000,cost:600},{id:'DEMO-002',name:'Bomba de gasolina',model:'CK',stock:4,price:10000,cost:7000}],sales:[],movements:[],openingCash:50000,closed:false};
-const app=openApplication(dir,seed,accounts);
+// DEMO: receptor ficticio, sin tráfico hacia la web real.
+const syncOptions={links:new Map(seed.items.map(p=>[p.id,p.id])),send:async batch=>({accepted:true,key:batch.key})};
+const app=openApplication(dir,seed,accounts,syncOptions);
 const html=fs.readFileSync(path.join(__dirname,'panel-local-demo.html'),'utf8');
 let server;function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))}
 async function body(req){let bytes=0,chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>16384)throw Error('Petición demasiado grande');chunks.push(chunk)}return JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}')}
@@ -27,6 +29,7 @@ server=http.createServer(async(req,res)=>{
  case '/sale':result=app.sell(token,input);break;
  case '/movement':result=app.movement(token,input);break;
  case '/close':result=app.close(token,input.counted);break;
+ case '/publish':result=await app.publish(token);break;
  case '/finance':result=app.finance(token);break;
  default:return json(res,404,{error:'No disponible'});
  }
