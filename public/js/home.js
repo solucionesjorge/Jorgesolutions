@@ -12,6 +12,9 @@
 (function () {
   'use strict';
 
+  function photoURL(src, size) {
+    return /^\/uploads\/[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(src || '') ? src + '?sjw=' + size : src;
+  }
   function esc(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -106,7 +109,7 @@
       grid.innerHTML = pubs.slice(0, 3).map(function (p) {
         var sec = byslug[p.section] || {};
         var media = p.image
-          ? '<img src="' + esc(p.image) + '" alt="' + esc(p.title) + '" loading="lazy">'
+          ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">'
           : esc(sec.icon || '📰');
         var date = '';
         try { date = new Date(p.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { date = ''; }
@@ -147,7 +150,7 @@
         var link = '/catalogo.html?brand=' + encodeURIComponent(p.brand || '') + '&q=' + encodeURIComponent(p.sku || p.name || '');
         var msg = 'Hola, me interesa ' + p.name + (p.sku ? ' (' + p.sku + ')' : '') + '. ¿Está disponible?';
         var wa = typeof window.SJ_WHATSAPP_LINK === 'function' ? window.SJ_WHATSAPP_LINK(msg) : 'https://wa.me/5352467279?text=' + encodeURIComponent(msg);
-        return '<article class="product-card"><a class="product-media" href="' + esc(link) + '">' + (p.image ? '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy">' : '<span class="ph">🔧</span>') + '<span class="product-tag">Disponible</span></a><div class="product-body"><h4>' + esc(p.name) + '</h4><div class="product-sku">' + esc([p.brand,p.model].filter(Boolean).join(' ').toUpperCase()) + '</div><div class="product-price">' + esc(price) + '</div><div class="product-actions"><a class="btn btn-outline" href="' + esc(link) + '">Ver pieza</a><a class="btn btn-primary" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">Consultar</a></div></div></article>';
+        return '<article class="product-card"><a class="product-media" href="' + esc(link) + '">' + (p.image ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' : '<span class="ph">🔧</span>') + '<span class="product-tag">Disponible</span></a><div class="product-body"><h4>' + esc(p.name) + '</h4><div class="product-sku">' + esc([p.brand,p.model].filter(Boolean).join(' ').toUpperCase()) + '</div><div class="product-price">' + esc(price) + '</div><div class="product-actions"><a class="btn btn-outline" href="' + esc(link) + '">Ver pieza</a><a class="btn btn-primary" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">Consultar</a></div></div></article>';
       }
       function section(title, list, subtitle) {
         if (!list.length) return '';

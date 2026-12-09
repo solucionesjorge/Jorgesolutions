@@ -13,6 +13,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+let sharp;
+try { sharp = require('sharp'); sharp.concurrency(1); sharp.cache(false); } catch (err) { console.warn('Optimizador de imágenes no disponible:', err.message); }
 const { URL } = require('url');
 
 const store = require('./lib/store');
@@ -97,6 +99,46 @@ function safeJoin(base, target) {
   const targetPath = path.normalize(path.join(base, target));
   if (!targetPath.startsWith(base)) return null;
   return targetPath;
+}
+
+// Miniaturas locales WebP: los originales se conservan intactos.
+const thumbCache = new Map();
+const thumbPending = new Map();
+let thumbBytes = 0;
+const THUMB_LIMIT = 16 * 1024 * 1024;
+async function optimizedPhoto(req, res, pathname, size) {
+  const name = pathname.match(/^\/uploads\/([a-zA-Z0-9_-]+\.(?:png|jpe?g|webp))$/i);
+  if (!sharp || !name || ![480, 1000].includes(size)) return false;
+  const source = path.join(UPLOADS_DIR, name[1]);
+  try {
+    const stat = await fs.promises.stat(source);
+    if (!stat.isFile()) return false;
+    const key = name[1] + ':' + stat.mtimeMs + ':' + stat.size + ':' + size;
+    const etag = '"' + crypto.createHash('sha256').update(key).digest('hex').slice(0, 32) + '"';
+    const headers = { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=604800', 'ETag': etag, 'X-Content-Type-Options': 'nosniff' };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return true; }
+    let data = thumbCache.get(key);
+    if (!data) {
+      let pending = thumbPending.get(key);
+      if (!pending) {
+        if (thumbPending.size >= 4) return false;
+        pending = sharp(source, { limitInputPixels: 40000000 }).rotate().resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true }).webp({ quality: size === 480 ? 72 : 80 }).toBuffer();
+        thumbPending.set(key, pending);
+      }
+      try { data = await pending; } finally { thumbPending.delete(key); }
+      if (data.length < stat.size && !thumbCache.has(key)) {
+        while (thumbCache.size && thumbBytes + data.length > THUMB_LIMIT) {
+          const oldest = thumbCache.keys().next().value;
+          thumbBytes -= thumbCache.get(oldest).length; thumbCache.delete(oldest);
+        }
+        if (data.length <= THUMB_LIMIT) { thumbCache.set(key, data); thumbBytes += data.length; }
+      }
+    }
+    if (data.length >= stat.size) return false;
+    headers['Content-Length'] = data.length;
+    res.writeHead(200, headers); res.end(req.method === 'HEAD' ? undefined : data);
+    return true;
+  } catch (err) { return false; }
 }
 
 function serveStatic(req, res, urlPath) {
@@ -994,6 +1036,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Método no permitido');
+    if (url.searchParams.has('sjw') && await optimizedPhoto(req, res, pathname, Number(url.searchParams.get('sjw')))) return;
     serveStatic(req, res, pathname);
   } catch (err) {
     const status = err.status || 500;

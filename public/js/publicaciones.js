@@ -20,6 +20,9 @@
   var modalInfo = document.getElementById('pub-modal-info');
   var modalClose = document.getElementById('pub-modal-close');
 
+  function photoURL(src, size) {
+    return /^\/uploads\/[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(src || '') ? src + '?sjw=' + size : src;
+  }
   function esc(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -68,7 +71,7 @@
   function cardHTML(p) {
     var sec = sectionOf(p.section) || {};
     var media = p.image
-      ? '<img src="' + esc(p.image) + '" alt="' + esc(p.title) + '" loading="lazy">'
+      ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">'
       : esc(sec.icon || '📰');
     var date = fmtDate(p.createdAt);
     var label = sec.name ? esc(sec.name) + (date ? ' · ' + date : '') : date;
@@ -105,7 +108,7 @@
 
     if (modalMedia) {
       modalMedia.innerHTML = p.image
-        ? '<img src="' + esc(p.image) + '" alt="' + esc(p.title) + '">'
+        ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.title) + '">'
         : '<span style="font-size:64px;opacity:.3">' + esc(sec.icon || '📰') + '</span>';
     }
     if (modalInfo) {

@@ -11,5 +11,7 @@
     "start": "node server.js",
     "set-admin-password": "node scripts/set-admin-password.js"
   },
-  "dependencies": {}
+  "dependencies": {
+    "sharp": "^0.34.3"
+  }
 }

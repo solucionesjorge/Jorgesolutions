@@ -38,6 +38,9 @@
   var modalInfo = document.getElementById('modal-info');
   var modalClose = document.getElementById('modal-close');
 
+  function photoURL(src, size) {
+    return /^\/uploads\/[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(src || '') ? src + '?sjw=' + size : src;
+  }
   function esc(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -154,7 +157,7 @@
     var agotado = p.inStock === false;
     var tag = agotado ? 'Agotado' : nameOfCategory(p.category);
     var media = p.image
-      ? '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" fetchpriority="low" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="ph" hidden>🔧</span>'
+      ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" fetchpriority="low" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="ph" hidden>🔧</span>'
       : '<span class="ph">🔧</span>';
     var price = money(p.price);
     var priceHTML = price
@@ -202,7 +205,7 @@
 
     if (modalMedia) {
       modalMedia.innerHTML = p.image
-        ? '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '">'
+        ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.name) + '">'
         : '<span style="font-size:64px;opacity:.3">🔧</span>';
     }
     if (modalInfo) {

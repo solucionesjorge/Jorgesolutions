@@ -47,6 +47,9 @@
 
   var esc = (window.SJAdmin && window.SJAdmin.escapeHtml) || function (v) { return String(v == null ? '' : v); };
 
+  function photoURL(src, size) {
+    return /^\/uploads\/[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(src || '') ? src + '?sjw=' + size : src;
+  }
   function money(p) {
     if (p === null || p === undefined || p === '') return null;
     var n = Number(p);
@@ -145,7 +148,7 @@
 
     el.tbody.innerHTML = list.map(function (p) {
       var thumb = p.image
-        ? '<img src="' + esc(p.image) + '" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px">'
+        ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px">'
         : '<div style="width:44px;height:44px;border-radius:8px;background:#eef1f5;display:flex;align-items:center;justify-content:center">🔧</div>';
       var price = money(p.price);
       var estado = p.available === false
