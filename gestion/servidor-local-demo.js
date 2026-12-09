@@ -27,6 +27,7 @@ server=http.createServer(async(req,res)=>{
  case '/me':result=app.whoami(token);break;
  case '/catalog':result=app.catalog(token);break;
  case '/sale':result=app.sell(token,input);break;
+ case '/receive':result=app.receive(token,input);break;
  case '/movement':result=app.movement(token,input);break;
  case '/close':result=app.close(token,input.counted);break;
  case '/publish':result=await app.publish(token);break;
