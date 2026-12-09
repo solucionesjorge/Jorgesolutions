@@ -1289,3 +1289,6 @@ footer {
 
 /* Selector visual: imágenes completas, sin recorte. */
 .sj-model-photo{aspect-ratio:4/3;width:100%;height:auto;object-fit:contain;object-position:center;background:#fff}.sj-model-card{min-width:0}
+
+/* Priorizar la búsqueda visual: servicios y cifras después de los vehículos. */
+.sj-vehicle-section{padding:22px 0 26px}.sj-services-section{padding:24px 0 36px;background:#f3f7fb}.sj-services-section .hero-stats{color:#102c53;justify-content:center;margin:14px 0 24px;flex-wrap:wrap}.sj-services-section .hero-stats .stat strong{color:#102c53}.sj-services-section .hero-stats .stat span{color:#536681}.sj-services-section .services-row{margin:0 auto;max-width:980px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.sj-services-section .service-chip{background:#fff;color:#102c53;border:1px solid #e2e8f0;min-width:0;text-align:center;justify-content:center;padding:16px 10px}.sj-services-section .service-chip span{color:#102c53}.sj-vehicle-section .section-head{margin-bottom:18px}@media(max-width:600px){.sj-vehicle-section{padding-top:16px}.sj-services-section .services-row{grid-template-columns:repeat(2,minmax(0,1fr))}.sj-services-section .hero-stats{gap:18px}.sj-services-section .hero-stats .stat{min-width:110px;text-align:center}}
