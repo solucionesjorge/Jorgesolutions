@@ -47,3 +47,13 @@ Venta de 2 de 10 deja 8; repetir factura no descuenta otra vez; stock insuficien
 - Recuperar primero en una carpeta nueva con restoreBundle, nunca sobre la instalación activa. Mantener la sincronización deshabilitada durante la recuperación y conciliar movimientos posteriores y confirmaciones remotas antes de reactivarla.
 - Antes de usar datos reales, falta configurar almacenamiento no temporal, usuarios individuales, protección de archivos en el sistema operativo y una prueba de restauración completa en la laptop. El servidor de demostración actual crea un directorio temporal por ejecución.
 - Prueba inicial: instalar Node.js 22, obtener la rama gestion-empresarial, abrir una terminal en el repositorio y ejecutar `node gestion/http-demo-test.js`. Después ejecutar `node gestion/servidor-local-demo.js` y abrir únicamente la dirección local que muestra la terminal. Usar las credenciales temporales impresas allí y datos ficticios.
+
+
+## Ensayo persistente en laptop Windows (Node.js 22)
+En PowerShell, desde el repositorio de la rama gestion-empresarial:
+```powershell
+$env:SJ_DEMO_DATA_DIR = Join-Path $env:LOCALAPPDATA 'SolucionesJorge-Demo'
+node gestion/servidor-local-demo.js
+```
+Abrir la URL 127.0.0.1 impresa en la terminal. El primer inicio genera tres contraseñas independientes (owner, operator, clerk); guardarlas en un gestor de contraseñas privado. Los reinicios reutilizan los hashes almacenados localmente. Cerrar con Ctrl+C. Si un apagón deja el archivo .running, verificar primero en el Administrador de tareas que el servidor anterior no está ejecutándose antes de eliminar exclusivamente ese archivo. Nunca eliminar demo-state.json ni accounts-demo.json para resolver el bloqueo.
+Las pruebas automatizadas del reinicio y de credenciales independientes pasaron en GitHub; falta el ensayo físico de la laptop, la recuperación tras apagón abrupto, la gestión de cambios de contraseña y la validación del catálogo real. No utilizar datos reales. El modo de ensayo sigue simulando la publicación web.
