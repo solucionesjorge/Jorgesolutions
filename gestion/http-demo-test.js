@@ -26,7 +26,10 @@ async function main(){
  const catalog=(await call('/catalog',{},clerk)).data;
  assert.equal(catalog[0].stock,8);assert(!Object.hasOwn(catalog[0],'cost'));
  const report=(await call('/close',{counted:52000},operator)).data;
- assert.equal(report.difference,0);assert(!Object.hasOwn(report,'operatingProfit'));
+ assert.equal(report.difference,0);assert.equal(report.syncStatus,'pending');
+ assert.notEqual((await call('/publish',{},clerk)).status,200);
+ const published=await call('/publish',{},operator);assert.equal(published.status,200);assert.equal(published.data.status,'confirmed');assert.equal(published.data.sent,1);
+ assert.equal((await call('/publish',{},operator)).data.sent,0);assert(!Object.hasOwn(report,'operatingProfit'));
  const finance=(await call('/finance',{},owner)).data;assert.equal(finance.current.report.operatingProfit,800);
  await call('/logout',{},owner);assert.notEqual((await call('/finance',{},owner)).status,200);
  console.log('Prueba HTTP local aprobada');
