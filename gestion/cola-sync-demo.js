@@ -38,6 +38,8 @@ if(require.main===module){
  let q=openQueue(dir);assert(q.enqueue(batch));assert(!q.enqueue(batch));
  await assert.rejects(q.flush(async()=>{throw Error('Sin conexión')}),/Sin conexión/);
  q=openQueue(dir);assert.equal(q.pending().length,1);
+ const recovery=fs.mkdtempSync(path.join(os.tmpdir(),'sj-queue-recovery-'));
+ try{fs.copyFileSync(path.join(dir,'sync-queue.json'),path.join(recovery,'sync-queue.json'),fs.constants.COPYFILE_EXCL);let restored=openQueue(recovery);assert.deepEqual(restored.pending(),q.pending());assert.equal(await restored.flush(async b=>({accepted:true,key:b.key})),1);restored=openQueue(recovery);assert(!restored.enqueue(batch));assert.equal(restored.pending().length,0);fs.copyFileSync(path.join(recovery,'sync-queue.json'),path.join(dir,'confirmed-recovery.json'),fs.constants.COPYFILE_EXCL);assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'confirmed-recovery.json'),'utf8')).last.key,batch.key);}finally{fs.rmSync(recovery,{recursive:true,force:true})}
  await assert.rejects(q.flush(async()=>({accepted:true,key:'incorrecta'})),/Confirmación/);
  assert.equal(await q.flush(async b=>({accepted:true,key:b.key})),1);
  assert.equal(q.pending().length,0);q=openQueue(dir);assert(!q.enqueue(batch));assert.equal(q.pending().length,0);console.log('Pruebas de cola persistente aprobadas');
