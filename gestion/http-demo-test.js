@@ -1,0 +1,35 @@
+'use strict';
+// Prueba HTTP completa, sin conexión externa ni datos reales.
+const assert=require('node:assert/strict'),{spawn}=require('node:child_process'),path=require('node:path'),fs=require('node:fs');
+async function main(){
+ const child=spawn(process.execPath,[path.join(__dirname,'servidor-local-demo.js')],{stdio:['ignore','pipe','pipe']});
+ let output='',errors='',dir;
+ child.stderr.on('data',x=>errors+=x);
+ try{
+ await new Promise((resolve,reject)=>{
+ const timer=setTimeout(()=>reject(Error('Servidor local no inició: '+errors)),15000);
+ child.once('exit',code=>{clearTimeout(timer);reject(Error('Servidor terminó: '+code+' '+errors))});
+ child.stdout.on('data',x=>{output+=x; if(/Datos ficticios temporales: [^\n]+\n/.test(output)){clearTimeout(timer);resolve()}});
+ });
+ const origin=output.match(/http:\/\/127\.0\.0\.1:\d+/)[0],password=output.match(/Contraseña temporal: ([a-f0-9]+)/)[1];dir=output.match(/Datos ficticios temporales: ([^\r\n]+)/)[1];
+ const page=await fetch(origin);assert.equal(page.status,200);assert.match(await page.text(),/SOLUCIONES JORGE/);
+ async function call(route,data={},token='',source=origin){const r=await fetch(origin+route,{method:'POST',headers:{origin:source,'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(data)});return {status:r.status,data:await r.json()}}
+ const login=async username=>{const r=await call('/login',{username,password});assert.equal(r.status,200);return r.data.token};
+ const owner=await login('owner'),operator=await login('operator'),clerk=await login('clerk');
+ assert.notEqual((await call('/finance',{},operator)).status,200);
+ assert.notEqual((await call('/catalog',{},'falso')).status,200);
+ assert.equal((await call('/catalog',{},owner,'https://example.com')).status,403);
+ const sale={invoice:'001',method:'cash',paid:2000,lines:[{id:'DEMO-001',qty:2}]};
+ assert.notEqual((await call('/sale',sale,clerk)).status,200);
+ assert.equal((await call('/sale',sale,operator)).status,200);
+ assert.notEqual((await call('/sale',sale,operator)).status,200);
+ const catalog=(await call('/catalog',{},clerk)).data;
+ assert.equal(catalog[0].stock,8);assert(!Object.hasOwn(catalog[0],'cost'));
+ const report=(await call('/close',{counted:52000},operator)).data;
+ assert.equal(report.difference,0);assert(!Object.hasOwn(report,'operatingProfit'));
+ const finance=(await call('/finance',{},owner)).data;assert.equal(finance.current.report.operatingProfit,800);
+ await call('/logout',{},owner);assert.notEqual((await call('/finance',{},owner)).status,200);
+ console.log('Prueba HTTP local aprobada');
+ }finally{child.kill();if(dir)fs.rmSync(dir,{recursive:true,force:true})}
+}
+main().catch(e=>{console.error(e);process.exitCode=1});
