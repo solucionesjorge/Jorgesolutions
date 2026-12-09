@@ -12,7 +12,7 @@ async function main(){
  child.stdout.on('data',x=>{output+=x; if(/Datos ficticios temporales: [^\n]+\n/.test(output)){clearTimeout(timer);resolve()}});
  });
  const origin=output.match(/http:\/\/127\.0\.0\.1:\d+/)[0],password=output.match(/Contraseña temporal: ([a-f0-9]+)/)[1];dir=output.match(/Datos ficticios temporales: ([^\r\n]+)/)[1];
- const page=await fetch(origin);assert.equal(page.status,200);assert.match(await page.text(),/SOLUCIONES JORGE/);
+ const page=await fetch(origin);assert.equal(page.status,200);const html=await page.text();assert.match(html,/SOLUCIONES JORGE/);assert.match(html,/id="stockFilter"/);assert.match(html,/id="stockSummary"/);
  async function call(route,data={},token='',source=origin){const r=await fetch(origin+route,{method:'POST',headers:{origin:source,'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(data)});return {status:r.status,data:await r.json()}}
  const login=async username=>{const r=await call('/login',{username,password});assert.equal(r.status,200);return r.data.token};
  const owner=await login('owner'),operator=await login('operator'),clerk=await login('clerk');
