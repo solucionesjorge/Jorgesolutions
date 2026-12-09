@@ -59,6 +59,34 @@ if(require.main===module){
    assert.equal(service.close(operator,1000).syncStatus,'pending');
    assert.equal(service.finance(owner).current.report.operatingProfit,500);
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
+  // Ensayar todas las referencias del catálogo versionado, nunca publicar.
+  const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/products.json'),'utf8'));
+  const full=rehearsal(catalog),fullDir=fs.mkdtempSync(path.join(os.tmpdir(),'sj-full-catalog-'));
+  try{
+   const owner={role:'owner',active:true},operator={role:'operator',active:true};
+   const seed={date:'2026-12-09',items:full.items,sales:[],movements:[],openingCash:0,closed:false};
+   const options={links:new Map(full.links.map(r=>[r.localId,r.webId])),send:async()=>{throw Error('Ensayo sin red')}};
+   const service=openService(fullDir,seed,options);
+   assert.equal(service.catalog(operator).length,catalog.length);
+   let total=0,cost=0;
+   for(const [i,p] of full.items.entries()){
+    if(p.price===0)continue;
+    service.sell(operator,{invoice:'FULL-'+i,method:'cash',paid:p.price,lines:[{id:p.id,qty:1}]});
+    total+=p.price;cost+=p.cost;
+   }
+   const report=service.close(operator,total);
+   assert.equal(report.difference,0);assert.equal(report.syncStatus,'pending');assert.equal(report.backupStatus,'confirmed');
+   const restarted=openService(fullDir,seed,options);
+   const actual=restarted.finance(owner).current;
+   assert.equal(actual.report.operatingProfit,total-cost);
+   for(const p of actual.items)assert.equal(p.stock,p.price===0?5:4);
+   const queue=JSON.parse(fs.readFileSync(path.join(fullDir,'sync-queue.json'),'utf8'));
+   assert.equal(queue.rows.length,1);
+   const bundle=fs.readdirSync(fullDir).find(n=>n.startsWith('bundle-'));assert(bundle);
+   const saved=JSON.parse(JSON.parse(fs.readFileSync(path.join(fullDir,bundle),'utf8')).payload);
+   assert.deepEqual(saved.state.current,actual);assert.deepEqual(saved.queue,queue);
+   console.log('Ensayo integral aprobado: '+catalog.length+' referencias');
+  }finally{fs.rmSync(fullDir,{recursive:true,force:true})}
   console.log('Conciliación e integración local de catálogo aprobadas');
  }else if(process.argv[2]==='--finalize'){
   const [source,recount,destination]=process.argv.slice(3);
