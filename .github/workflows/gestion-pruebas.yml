@@ -30,3 +30,4 @@ jobs:
           node gestion/seguridad-sync.js
           node gestion/servidor-web-test.js
           node gestion/cliente-sync.js
+          node gestion/cierre-sync.js
