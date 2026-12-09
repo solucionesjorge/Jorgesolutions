@@ -6,13 +6,13 @@ Primera versión: especificación aprobada para desarrollo aislado. No desplegar
 - Una laptop; ventas y facturas manuales durante el día.
 - Al cierre, operador registra cada factura por número, fecha, productos y cantidades; búsqueda por nombre, modelo o referencia. Evitar duplicados por número de factura.
 - Confirmar pago completo (efectivo/transferencia); importes contables en USD, conversión manual, sin crédito.
-- Validar existencias; descontar stock una sola vez al confirmar. Registrar entradas, devoluciones autorizadas y ajustes con trazabilidad.
+- Validar existencias; descontar stock una sola vez al confirmar. Registrar entradas y ajustes con trazabilidad. Devoluciones de clientes y proveedores pospuestas a una futura versión.
 - Conciliar efectivo contado con saldo esperado; registrar diferencias sin borrar historial.
 - Publicar existencias una vez al día, sin precios ni costos en API pública; reintento seguro si falla conexión.
 - Alerta con stock <= 3; lista de reposición y solicitudes de piezas no disponibles.
 
 ## Permisos
-- Propietario: administración, precios, costos, ganancias, usuarios, retiros, ajustes y devoluciones.
+- Propietario: administración, precios, costos, ganancias, usuarios, retiros y ajustes.
 - Operador: registrar ventas y cierre, consultar precio de venta y existencias; no cambiar precios ni ver costos o ganancias.
 - Inversionista: lectura únicamente, limitada a lotes autorizados o negocio completo según permisos del propietario.
 - Cliente público: catálogo y disponibilidad, sin datos financieros ni personales.
