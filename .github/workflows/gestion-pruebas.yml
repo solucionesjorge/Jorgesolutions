@@ -22,3 +22,4 @@ jobs:
           node gestion/servicio-demo.js
           node gestion/autenticacion-demo.js
           node gestion/aplicacion-demo.js
+          node gestion/http-demo-test.js
