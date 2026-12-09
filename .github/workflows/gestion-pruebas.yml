@@ -27,3 +27,4 @@ jobs:
           node gestion/cola-sync-demo.js
           node gestion/catalogo-sync-persistente.js
           node gestion/adaptador-catalogo-web.js
+          node gestion/seguridad-sync.js
