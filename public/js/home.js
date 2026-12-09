@@ -142,11 +142,10 @@
       var count = document.getElementById('home-stock-count');
       if (count) count.textContent = products.length.toLocaleString('es');
       function card(p) {
-        var price = p.price == null || p.price === '' ? 'Precio a consultar' : '$' + Number(p.price).toLocaleString('en-US',{maximumFractionDigits:2}) + ' USD';
         var link = '/catalogo.html?brand=' + encodeURIComponent(p.brand || '') + '&q=' + encodeURIComponent(p.sku || p.name || '');
         var msg = 'Hola, me interesa ' + p.name + (p.sku ? ' (' + p.sku + ')' : '') + '. ¿Está disponible?';
         var wa = typeof window.SJ_WHATSAPP_LINK === 'function' ? window.SJ_WHATSAPP_LINK(msg) : 'https://wa.me/5352467279?text=' + encodeURIComponent(msg);
-        return '<article class="product-card"><a class="product-media" href="' + esc(link) + '">' + (p.image ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' : '<span class="ph">🔧</span>') + '<span class="product-tag">Disponible</span></a><div class="product-body"><h4>' + esc(p.name) + '</h4><div class="product-sku">' + esc([p.brand,p.model].filter(Boolean).join(' ').toUpperCase()) + '</div><div class="product-price">' + esc(price) + '</div><div class="product-actions"><a class="btn btn-outline" href="' + esc(link) + '">Ver pieza</a><a class="btn btn-primary" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">Consultar</a></div></div></article>';
+        return '<article class="product-card"><a class="product-media" href="' + esc(link) + '">' + (p.image ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' : '<span class="ph">🔧</span>') + '<span class="product-tag">Disponible</span></a><div class="product-body"><h4>' + esc(p.name) + '</h4><div class="product-sku">' + esc([p.brand,p.model].filter(Boolean).join(' ').toUpperCase()) + '</div><div class="product-actions"><a class="btn btn-outline" href="' + esc(link) + '">Ver pieza</a><a class="btn btn-primary" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">Consultar</a></div></div></article>';
       }
       var groups = [];
       function section(title, list, subtitle) {

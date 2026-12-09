@@ -281,8 +281,8 @@ function validateProductInput(fields) {
 }
 
 function publicProduct(p) {
-  if (!p || p.stock === undefined) return p;
-  const { stock, ...rest } = p;
+  if (!p) return p;
+  const { stock, price, currency, ...rest } = p;
   return rest;
 }
 
@@ -510,8 +510,8 @@ async function handleApi(req, res, pathname, query) {
       products = products.filter(p => require('./lib/product-search').matchesProduct(p, q, brands, categories));
     }
 
-    if (sort === 'price_asc') products.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
-    else if (sort === 'price_desc') products.sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
+    if (isAdmin && sort === 'price_asc') products.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+    else if (isAdmin && sort === 'price_desc') products.sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
     else products.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     return sendJSON(res, 200, isAdmin ? products : products.map(publicProduct));

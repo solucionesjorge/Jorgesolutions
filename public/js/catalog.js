@@ -169,10 +169,7 @@
     var media = p.image
       ? '<img src="' + esc(photoURL(p.image, 320)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" fetchpriority="low" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="ph" hidden>🔧</span>'
       : '<span class="ph">🔧</span>';
-    var price = money(p.price);
-    var priceHTML = price
-      ? '<div class="product-price">' + price + ' <small>USD</small></div>'
-      : '<div class="product-price"><small>Precio a consultar</small></div>';
+    var priceHTML = '';
 
     return '<article class="product-card" data-id="' + esc(p.id) + '">' +
              '<div class="product-media">' + media + '<span class="product-tag">' + esc(tag) + '</span></div>' +
@@ -226,11 +223,9 @@
         : '<span style="font-size:64px;opacity:.3">🔧</span>';
     }
     if (modalInfo) {
-      var price = money(p.price);
       modalInfo.innerHTML =
         '<span class="badge ' + (p.inStock === false ? 'badge-off' : 'badge-on') + '">' + (p.inStock === false ? 'Agotado' : 'Disponible') + '</span>' +
         '<h3>' + esc(p.name) + '</h3>' +
-        '<div class="price">' + (price ? price + ' USD' : 'Precio a consultar') + '</div>' +
         '<p><strong>Vehículo:</strong> ' + esc(vehicleLabel(p)) + '<br>' +
         '<strong>Categoría:</strong> ' + esc(nameOfCategory(p.category)) +
         (p.sku ? '<br><strong>Código:</strong> ' + esc(p.sku) : '') + '</p>' +
