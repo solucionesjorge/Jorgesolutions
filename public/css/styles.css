@@ -1286,3 +1286,6 @@ footer {
 @media(max-width:600px){.sj-model-grid,.sj-future-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sj-model-card,.sj-future-card{padding:12px;min-height:110px}.sj-partner-panel{grid-template-columns:1fr}.sj-partner-brand{order:-1}.sj-model-card strong{font-size:23px}}
 
 .sj-model-photo{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:white;margin:8px 0}.sj-model-photo[hidden]{display:none}.sj-model-card:has(.sj-model-photo:not([hidden])){justify-content:flex-start}.sj-model-card .sj-model-action{margin-top:auto;padding-top:10px}
+
+/* Selector visual: imágenes completas, sin recorte. */
+.sj-model-photo{aspect-ratio:4/3;width:100%;height:auto;object-fit:contain;object-position:center;background:#fff}.sj-model-card{min-width:0}
