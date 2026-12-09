@@ -43,6 +43,8 @@ async function main(){
  const published=await call('/publish',{},operator);assert.equal(published.status,200);assert.equal(published.data.status,'confirmed');assert.equal(published.data.sent,1);
  assert.equal((await call('/publish',{},operator)).data.sent,0);assert(!Object.hasOwn(report,'operatingProfit'));
  const finance=(await call('/finance',{},owner)).data;assert.equal(finance.current.report.operatingProfit,800);assert.equal(finance.current.sales[0].cost,1200);assert.equal(finance.current.movements[0].kind,'purchase');
+ assert.notEqual((await call('/finance-period',{from:'2026-12-08',to:'2026-12-08'},operator)).status,200);
+ const period=await call('/finance-period',{from:'2026-12-08',to:'2026-12-08'},owner);assert.equal(period.status,200);assert.equal(period.data.sales,2000);assert.equal(period.data.operatingProfit,800);assert.equal(period.data.purchases,1600);
  await call('/logout',{},owner);assert.notEqual((await call('/finance',{},owner)).status,200);
  console.log('Prueba HTTP local aprobada');
  }finally{child.kill();if(dir)fs.rmSync(dir,{recursive:true,force:true})}
