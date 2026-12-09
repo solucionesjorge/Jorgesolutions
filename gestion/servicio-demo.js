@@ -35,6 +35,7 @@ function openService(directory,seed,syncOptions){
    if(!sync)return {status:'disabled'};
    try{const sent=await sync.flush();return {status:'confirmed',sent,pending:sync.pending().length}}catch{return {status:'pending',pending:sync.pending().length}}
   },
+  setOpeningBank(actor,amount){requirePermission(actor,'finance.read');return db.setOpeningBank(amount,actor.username||actor.role)},
   finance(actor){
    requirePermission(actor,'finance.read');
    const data=db.read();
