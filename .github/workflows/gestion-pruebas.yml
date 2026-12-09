@@ -1,0 +1,24 @@
+name: Pruebas de gestion empresarial
+on:
+  push:
+    branches: [gestion-empresarial]
+    paths: ['gestion/**', '.github/workflows/gestion-pruebas.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pruebas locales sin datos reales
+        run: |
+          node gestion/ventas-caja-demo.js
+          node gestion/persistencia-demo.js
+          node gestion/permisos-demo.js
+          node gestion/servicio-demo.js
+          node gestion/autenticacion-demo.js
+          node gestion/aplicacion-demo.js
