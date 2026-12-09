@@ -33,6 +33,20 @@ function openDemo(directory, seed){
    db.current.movements.push(movement);
    return movement;
   })},
+  receive(input,actor){return apply(db=>{
+   if(db.current.closed)throw Error('Jornada cerrada');
+   const {id,qty,reference}=input;
+   const ref=String(reference||'').trim().toUpperCase();
+   if(!ref||ref.length>80||!Number.isSafeInteger(qty)||qty<1)throw Error('Entrada inválida');
+   const item=db.current.items.find(p=>p.id===id);
+   if(!item||!Number.isSafeInteger(item.stock+qty))throw Error('Existencias inválidas');
+   const entries=db.current.receipts||[];
+   if([...db.history,db.current].some(d=>(d.receipts||[]).some(e=>e.reference===ref&&e.id===id)))throw Error('Entrada duplicada');
+   item.stock+=qty;
+   const entry={id,qty,reference:ref,actor,recordedAt:new Date().toISOString()};
+   db.current.receipts=[...entries,entry];
+   return {id,stock:item.stock,entry};
+  })},
   closeDay(counted){return apply(db=>{db.current=close(db.current,counted);return db.current.report})},
   nextDay(date,openingCash){return apply(db=>{
    if(!db.current.closed)throw Error('Cerrar jornada anterior primero');
