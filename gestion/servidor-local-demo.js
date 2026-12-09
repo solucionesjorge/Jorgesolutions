@@ -32,6 +32,7 @@ server=http.createServer(async(req,res)=>{
  case '/close':result=app.close(token,input.counted);break;
  case '/publish':result=await app.publish(token);break;
  case '/opening-bank':result=app.setOpeningBank(token,input.amount);break;
+ case '/finance-period':result=app.financePeriod(token,input.from,input.to);break;
  case '/finance':result=app.finance(token);break;
  default:return json(res,404,{error:'No disponible'});
  }
