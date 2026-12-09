@@ -17,7 +17,7 @@
     q: '',
     brands: [],
     categories: [],
-    products: []
+    products: [], visible: 24
   };
 
   var grid = document.getElementById('products-grid');
@@ -122,9 +122,13 @@
       state.model = '';
       return;
     }
+    if (state.brand === 'geely') {
+      if (['s6','gs6','gsc6'].includes(state.model)) state.model = 'gc6';
+      if (['718','ec7','ec718'].includes(state.model)) state.model = 'emgrand-718';
+    }
     modelSelect.style.display = '';
     modelSelect.innerHTML = '<option value="">Todos los modelos</option>' + brand.models.map(function (m) {
-      return '<option value="' + esc(m.slug) + '"' + (state.model === m.slug ? ' selected' : '') + '>' + esc(m.name) + '</option>';
+      return '<option value="' + esc(m.slug) + '"' + (state.model === m.slug ? ' selected' : '') + '>' + esc(state.brand === 'geely' && ['mk','gc6'].includes(m.slug) ? m.name + ' · MK / GC6' : state.brand === 'geely' && ['fc','emgrand-718'].includes(m.slug) ? m.name + ' · 718 / FC' : m.name) + '</option>';
     }).join('');
   }
 
@@ -147,6 +151,11 @@
   function updateTitle() {
     if (!titleEl) return;
     if (state.q) { titleEl.textContent = 'Resultados para «' + state.q + '» · ' + state.products.length + ' piezas'; return; }
+    if (state.brand === 'geely' && ['mk','gc6','s6','fc','emgrand-718','718','ec7'].includes(state.model)) {
+      var family = ['mk','gc6','s6'].includes(state.model) ? 'MK / GC6' : 'Emgrand 718 / FC';
+      titleEl.textContent = 'Geely ' + family + (state.category ? ' · ' + nameOfCategory(state.category) : '') + ' · ' + state.products.length + ' piezas';
+      return;
+    }
     if (state.brand && state.category) titleEl.textContent = nameOfCategory(state.category) + ' · ' + nameOfBrand(state.brand);
     else if (state.brand) titleEl.textContent = 'Piezas para ' + nameOfBrand(state.brand);
     else if (state.category) titleEl.textContent = nameOfCategory(state.category);
@@ -158,7 +167,7 @@
     var agotado = p.inStock === false;
     var tag = agotado ? 'Agotado' : nameOfCategory(p.category);
     var media = p.image
-      ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" fetchpriority="low" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="ph" hidden>🔧</span>'
+      ? '<img src="' + esc(photoURL(p.image, 320)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" fetchpriority="low" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="ph" hidden>🔧</span>'
       : '<span class="ph">🔧</span>';
     var price = money(p.price);
     var priceHTML = price
@@ -188,7 +197,14 @@
       return;
     }
     if (empty) empty.style.display = 'none';
-    grid.innerHTML = state.products.map(cardHTML).join('');
+    grid.innerHTML = state.products.slice(0,state.visible).map(cardHTML).join('');
+    if (state.products.length > state.visible) {
+      var more = document.createElement('button');
+      more.type = 'button'; more.className = 'btn btn-outline'; more.style.gridColumn = '1/-1';
+      more.textContent = 'Mostrar más piezas (' + (state.products.length-state.visible) + ' restantes)';
+      more.addEventListener('click',function(){ state.visible += 24; renderProducts(); });
+      grid.appendChild(more);
+    }
 
     grid.querySelectorAll('.product-card').forEach(function (card) {
       var id = card.getAttribute('data-id');
@@ -206,7 +222,7 @@
 
     if (modalMedia) {
       modalMedia.innerHTML = p.image
-        ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.name) + '">'
+        ? '<img src="' + esc(photoURL(p.image, 1000)) + '" alt="' + esc(p.name) + '">'
         : '<span style="font-size:64px;opacity:.3">🔧</span>';
     }
     if (modalInfo) {
@@ -259,6 +275,7 @@
   }
 
   async function load() {
+    state.visible = 24;
     if (grid && !state.products.length) {
       grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;padding:40px;color:#79808c">Cargando piezas…</p>';
     }

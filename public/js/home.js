@@ -109,7 +109,7 @@
       grid.innerHTML = pubs.slice(0, 3).map(function (p) {
         var sec = byslug[p.section] || {};
         var media = p.image
-          ? '<img src="' + esc(photoURL(p.image, 480)) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">'
+          ? '<img src="' + esc(photoURL(p.image, 320)) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">'
           : esc(sec.icon || '📰');
         var date = '';
         try { date = new Date(p.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { date = ''; }
@@ -178,7 +178,8 @@
           var label = b.slug === 'geely' && m.slug === 'emgrand-718' ? '718' : m.name;
           var photos = {'ck':'https://repairsadvisor.com/media/catalog/category/final-car/Geely-CK.jpg','gc6':'https://ymimg1.b8cdn.com/uploads/car_model/11406/logo/2018_Geely_GC6.jpg','mk':'https://s.auto.drom.ru/i24198/c/photos/fullsize/geely/mk/geely_mk_558741.jpg','fc':'https://static-data2.manualslib.com/product-images/cc4/1138389/geely-fc-automobile.jpg','emgrand-718':'https://servicemanuals.info/171-large_default/geely-emgrand-ec718-ec718rv-ec715-ec715rv-repair-service-and-maintenance-manual.jpg'};
           var photo = b.slug === 'geely' && photos[m.slug];
-          return '<a class="sj-model-card" href="/catalogo.html?brand=' + encodeURIComponent(b.slug) + '&model=' + encodeURIComponent(m.slug) + '"><span class="sj-model-maker">' + esc(b.name) + '</span>' + (photo ? '<img class="sj-model-photo" src="' + esc(photo) + '" alt="' + esc(b.name + ' ' + label) + '" loading="lazy" decoding="async" width="320" height="180" referrerpolicy="no-referrer">' : '') + '<strong>' + esc(label) + '</strong><span class="sj-model-action">Ver repuestos →</span></a>';
+          var family = b.slug === 'geely' && (['mk','gc6'].includes(m.slug) ? 'Catálogo MK / GC6' : ['fc','emgrand-718'].includes(m.slug) ? 'Catálogo 718 / FC' : '');
+          return '<a class="sj-model-card" href="/catalogo.html?brand=' + encodeURIComponent(b.slug) + '&model=' + encodeURIComponent(m.slug) + '"><span class="sj-model-maker">' + esc(b.name) + '</span>' + (photo ? '<img class="sj-model-photo" src="' + esc(photo) + '" alt="' + esc(b.name + ' ' + label) + '" loading="lazy" decoding="async" width="320" height="180" referrerpolicy="no-referrer">' : '') + '<strong>' + esc(label) + '</strong>' + (family ? '<small>' + esc(family) + '</small>' : '') + '<span class="sj-model-action">Ver repuestos →</span></a>';
         });
       }).join('');
       root.querySelectorAll('.sj-model-photo').forEach(function(img){img.addEventListener('error',function(){img.hidden=true;});if(img.complete && !img.naturalWidth)img.hidden=true;});

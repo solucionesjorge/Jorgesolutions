@@ -105,15 +105,17 @@ function safeJoin(base, target) {
 const thumbCache = new Map();
 const thumbPending = new Map();
 let thumbBytes = 0;
-const THUMB_LIMIT = 16 * 1024 * 1024;
+const THUMB_LIMIT = 24 * 1024 * 1024;
+const thumbDir = path.join(UPLOADS_DIR, '.sj-thumbnails');
+let thumbQueue = Promise.resolve();
 async function optimizedPhoto(req, res, pathname, size) {
   const name = pathname.match(/^\/uploads\/([a-zA-Z0-9_-]+\.(?:png|jpe?g|webp))$/i);
-  if (!sharp || !name || ![480, 1000].includes(size)) return false;
+  if (!sharp || !name || ![320, 480, 1000].includes(size)) return false;
   const source = path.join(UPLOADS_DIR, name[1]);
   try {
     const stat = await fs.promises.stat(source);
     if (!stat.isFile()) return false;
-    const key = name[1] + ':' + stat.mtimeMs + ':' + stat.size + ':' + size;
+    const key = 'v2:' + name[1] + ':' + stat.mtimeMs + ':' + stat.size + ':' + size;
     const etag = '"' + crypto.createHash('sha256').update(key).digest('hex').slice(0, 32) + '"';
     const headers = { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=604800', 'ETag': etag, 'X-Content-Type-Options': 'nosniff' };
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return true; }
@@ -121,8 +123,19 @@ async function optimizedPhoto(req, res, pathname, size) {
     if (!data) {
       let pending = thumbPending.get(key);
       if (!pending) {
-        if (thumbPending.size >= 4) return false;
-        pending = sharp(source, { limitInputPixels: 40000000 }).rotate().resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true }).webp({ quality: size === 480 ? 72 : 80 }).toBuffer();
+        const diskFile = path.join(thumbDir, crypto.createHash('sha256').update(key).digest('hex') + '.webp');
+        pending = (async () => {
+          try { return await fs.promises.readFile(diskFile); } catch (_) {}
+          const job = thumbQueue.then(async () => {
+            const buffer = await sharp(source, { limitInputPixels: 40000000 }).rotate().resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true }).webp({ quality: size === 320 ? 68 : size === 480 ? 74 : 80 }).toBuffer();
+            if (buffer.length < stat.size) {
+              try { await fs.promises.mkdir(thumbDir, {recursive:true}); await fs.promises.writeFile(diskFile, buffer); } catch (_) {}
+            }
+            return buffer;
+          });
+          thumbQueue = job.catch(() => {});
+          return job;
+        })();
         thumbPending.set(key, pending);
       }
       try { data = await pending; } finally { thumbPending.delete(key); }
@@ -144,6 +157,7 @@ async function optimizedPhoto(req, res, pathname, size) {
 function serveStatic(req, res, urlPath) {
   let filePath;
   if (urlPath.startsWith('/uploads/')) {
+    if (urlPath.split('/').some(part => part.startsWith('.'))) return send(res, 404, 'No encontrado');
     filePath = safeJoin(UPLOADS_DIR, urlPath.replace('/uploads/', ''));
   } else {
     let rel = urlPath === '/' ? '/index.html' : urlPath;
@@ -487,7 +501,7 @@ async function handleApi(req, res, pathname, query) {
     const sort = query.get('sort'); // price_asc | price_desc | newest
 
     if (brand) products = products.filter((p) => p.brand === brand);
-    if (model) products = products.filter((p) => p.model === model);
+    if (model) products = products.filter(p => isAdmin ? p.model === model : require('./lib/product-search').matchesModel(p, model, brand));
     if (category) products = products.filter((p) => p.category === category);
     if (inStockOnly) products = products.filter((p) => p.inStock !== false);
     if (q) {
