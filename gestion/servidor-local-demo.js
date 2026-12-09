@@ -3,7 +3,23 @@
 const http=require('node:http'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
 const {createAccount}=require('./autenticacion-demo');
 const {openApplication}=require('./aplicacion-demo');
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sj-local-demo-'));
+// Modo persistente optativo SOLO para ensayos con datos ficticios.
+const requested=process.env.SJ_DEMO_DATA_DIR;
+const dir=requested?path.resolve(requested):fs.mkdtempSync(path.join(os.tmpdir(),'sj-local-demo-'));
+if(requested){
+ fs.mkdirSync(dir,{recursive:true,mode:0o700});
+ const marker=path.join(dir,'.sj-demo-only');
+ if(!fs.existsSync(marker)){
+  if(fs.readdirSync(dir).length)throw Error('Usar una carpeta nueva y exclusiva para la demostración');
+  fs.writeFileSync(marker,'Datos ficticios exclusivamente',{flag:'wx',mode:0o600});
+ }
+ // Impedir dos procesos escritores sobre la misma carpeta.
+ const lock=path.join(dir,'.running');
+ const fd=fs.openSync(lock,'wx',0o600);
+ fs.writeFileSync(fd,String(process.pid));fs.closeSync(fd);
+ process.on('exit',()=>fs.rmSync(lock,{force:true}));
+ for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>process.exit(0));
+}
 const password=crypto.randomBytes(18).toString('hex');
 const accounts=['owner','operator','clerk'].map(role=>createAccount(role,password,role));
 const seed={date:'2026-12-08',items:[{id:'DEMO-001',name:'Filtro de aceite',model:'CK',stock:10,price:1000,cost:600},{id:'DEMO-002',name:'Bomba de gasolina',model:'CK',stock:4,price:10000,cost:7000}],sales:[],movements:[],openingCash:50000,closed:false};
@@ -39,4 +55,4 @@ server=http.createServer(async(req,res)=>{
  return json(res,200,result);
  }catch(e){return json(res,400,{error:e.message})}
 });
-server.listen(0,'127.0.0.1',()=>{console.log('SOLO DEMO local: http://127.0.0.1:'+server.address().port);console.log('Usuarios de prueba: owner, operator, clerk. Contraseña temporal: '+password);console.log('Datos ficticios temporales: '+dir)});
+server.listen(0,'127.0.0.1',()=>{console.log('SOLO DEMO local: http://127.0.0.1:'+server.address().port);console.log('Usuarios de prueba: owner, operator, clerk. Contraseña temporal: '+password);console.log((requested?'Datos ficticios persistentes: ':'Datos ficticios temporales: ')+dir)});
