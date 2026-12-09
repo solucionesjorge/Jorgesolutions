@@ -3,8 +3,10 @@
 // nunca de un parámetro controlado por el navegador. Aún no es una API HTTP.
 const {openDemo}=require('./persistencia-demo');
 const {requirePermission,catalogView}=require('./permisos-demo');
-function openService(directory,seed){
+const {openCloseSync}=require('./cierre-sync');
+function openService(directory,seed,syncOptions){
  const db=openDemo(directory,seed);
+ const sync=syncOptions?openCloseSync(directory,db.read,syncOptions.links,syncOptions.send):null;
  return Object.freeze({
   catalog(actor){return catalogView(actor,db.read().current.items)},
   sell(actor,input){
@@ -19,7 +21,14 @@ function openService(directory,seed){
   close(actor,counted){
    requirePermission(actor,'cash.close');
    const r=db.closeDay(counted);
-   return {expected:r.expected,counted:r.counted,difference:r.difference,revenue:r.revenue,transferSales:r.transferSales,lowStock:r.lowStock};
+   let syncStatus='disabled';
+   if(sync){try{sync.recover();syncStatus=sync.pending().length?'pending':'confirmed'}catch{syncStatus='error'}}
+   return {expected:r.expected,counted:r.counted,difference:r.difference,revenue:r.revenue,transferSales:r.transferSales,lowStock:r.lowStock,syncStatus};
+  },
+  async publish(actor){
+   requirePermission(actor,'sync.publish');
+   if(!sync)return {status:'disabled'};
+   try{const sent=await sync.flush();return {status:'confirmed',sent,pending:sync.pending().length}}catch{return {status:'pending',pending:sync.pending().length}}
   },
   finance(actor){
    requirePermission(actor,'finance.read');
