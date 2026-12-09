@@ -15,6 +15,7 @@ function openApplication(directory,seed,accounts,syncOptions){
  close:(t,counted)=>service.close(auth.actor(t),counted),
  publish:t=>service.publish(auth.actor(t)),
  setOpeningBank:(t,amount)=>service.setOpeningBank(auth.actor(t),amount),
+ financePeriod:(t,from,to)=>service.financePeriod(auth.actor(t),from,to),
  finance:t=>service.finance(auth.actor(t)),
  nextDay:(t,date,cash)=>service.nextDay(auth.actor(t),date,cash),
  backup:t=>service.backup(auth.actor(t))
