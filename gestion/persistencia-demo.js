@@ -35,15 +35,20 @@ function openDemo(directory, seed){
   })},
   receive(input,actor){return apply(db=>{
    if(db.current.closed)throw Error('Jornada cerrada');
-   const {id,qty,reference}=input;
+   const {id,qty,reference,unitCost,account}=input;
    const ref=String(reference||'').trim().toUpperCase();
-   if(!ref||ref.length>80||!Number.isSafeInteger(qty)||qty<1)throw Error('Entrada inválida');
+   if(!ref||ref.length>80||!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(unitCost)||unitCost<0||!['cash','transfer'].includes(account))throw Error('Entrada inválida');
    const item=db.current.items.find(p=>p.id===id);
-   if(!item||!Number.isSafeInteger(item.stock+qty))throw Error('Existencias inválidas');
+   if(!item||!Number.isSafeInteger(item.stock)||item.stock<0||!Number.isSafeInteger(item.cost)||item.cost<0||!Number.isSafeInteger(item.stock+qty))throw Error('Existencias inválidas');
    const entries=db.current.receipts||[];
    if([...db.history,db.current].some(d=>(d.receipts||[]).some(e=>e.reference===ref&&e.id===id)))throw Error('Entrada duplicada');
+   const amount=qty*unitCost,oldValue=item.stock*item.cost;
+   if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(oldValue+amount))throw Error('Importe fuera de rango');
+   const previousCost=item.cost;
    item.stock+=qty;
-   const entry={id,qty,reference:ref,actor,recordedAt:new Date().toISOString()};
+   item.cost=Math.round((oldValue+amount)/item.stock);
+   const entry={id,qty,reference:ref,unitCost,amount,account,previousCost,newCost:item.cost,actor,recordedAt:new Date().toISOString()};
+   if(amount>0)db.current.movements.push({id:crypto.randomUUID(),kind:'purchase',account,amount,note:'Compra '+ref+' / '+id,actor,recordedAt:entry.recordedAt});
    db.current.receipts=[...entries,entry];
    return {id,stock:item.stock,entry};
   })},
