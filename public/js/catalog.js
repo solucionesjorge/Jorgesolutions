@@ -170,12 +170,16 @@
       ? '<img src="' + esc(photoURL(p.image, 320)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" fetchpriority="low" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="ph" hidden>🔧</span>'
       : '<span class="ph">🔧</span>';
     var priceHTML = '';
+    var stockHTML = p.stock !== undefined && p.stock !== null
+      ? '<div class="product-stock">Unidades disponibles: <strong>' + esc(p.stock) + '</strong></div>'
+      : '';
 
     return '<article class="product-card" data-id="' + esc(p.id) + '">' +
              '<div class="product-media">' + media + '<span class="product-tag">' + esc(tag) + '</span></div>' +
              '<div class="product-body">' +
                '<h4>' + esc(p.name) + '</h4>' +
                '<div class="product-sku">' + esc(vehicleLabel(p)) + (p.sku ? ' · ' + esc(p.sku) : '') + '</div>' +
+               stockHTML +
                '<p class="product-desc">' + esc((p.description || '').slice(0, 110)) + ((p.description || '').length > 110 ? '…' : '') + '</p>' +
                priceHTML +
                '<div class="product-actions">' +
@@ -228,7 +232,8 @@
         '<h3>' + esc(p.name) + '</h3>' +
         '<p><strong>Vehículo:</strong> ' + esc(vehicleLabel(p)) + '<br>' +
         '<strong>Categoría:</strong> ' + esc(nameOfCategory(p.category)) +
-        (p.sku ? '<br><strong>Código:</strong> ' + esc(p.sku) : '') + '</p>' +
+        (p.sku ? '<br><strong>Código:</strong> ' + esc(p.sku) : '') +
+        (p.stock !== undefined && p.stock !== null ? '<br><strong>Unidades disponibles:</strong> ' + esc(p.stock) : '') + '</p>' +
         (p.description ? '<p>' + esc(p.description) + '</p>' : '') +
         '<div class="modal-actions">' +
           '<a class="btn btn-primary" target="_blank" rel="noopener noreferrer" href="' + esc(waLink('Hola, me interesa esta pieza: ' + p.name + (p.sku ? ' (código ' + p.sku + ')' : '') + '. ¿Está disponible?')) + '">Consultar por WhatsApp</a>' +
