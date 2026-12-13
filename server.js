@@ -283,7 +283,7 @@ function validateProductInput(fields) {
 function publicProduct(p) {
   if (!p) return p;
   const { stock, price, currency, ...rest } = p;
-  return rest;
+  return { ...rest, stock: stock === undefined ? null : stock };
 }
 
 // ============================================================
