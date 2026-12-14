@@ -83,6 +83,14 @@
     if (b && b.models) {
       for (var j = 0; j < b.models.length; j++) if (b.models[j].slug === p.model) modelName = b.models[j].name;
     }
+    if (p.brand === 'geely') {
+      if (['mk', 'gc6'].includes(p.model)) {
+        if (/(?:^|\\s)(?:tamboras?|tambores?)(?:\\s|$)/i.test(p.name || '')) return brand + ' ' + modelName;
+        return brand + ' MK / GC6';
+      }
+      if (['fc', 'emgrand-718', '718', 'ec7', 'ec718'].includes(p.model)) return brand + ' Emgrand 718 / FC';
+      if (p.model === 'ck' && /\\bfiltro(?:\\s+de)?\\s+aceite\\b/i.test(p.name || '')) return brand + ' CK / GC6 / MK / Emgrand 718 / FC';
+    }
     return brand + ' ' + modelName;
   }
 
