@@ -245,7 +245,7 @@ function validateProductInput(fields) {
   const stockRaw = fields.stock;
   const imageUrl = sanitizeString(fields.imageUrl, 500);
   const available = fields.available === 'true' || fields.available === true || fields.available === '1';
-  let inStock = fields.inStock === 'true' || fields.inStock === true || fields.inStock === '1' || fields.inStock === undefined;
+  let inStock = false;
 
   if (!name) errors.push('El nombre de la pieza es obligatorio.');
 
@@ -262,11 +262,9 @@ function validateProductInput(fields) {
     if (!Number.isFinite(price) || price < 0) { errors.push('El precio debe ser un número válido.'); price = null; }
   }
 
-  // Cantidad en stock: campo numérico opcional. Si se deja vacío, la
-  // disponibilidad se sigue controlando a mano con la casilla "Disponible en
-  // stock" (compatibilidad con piezas que no se cuentan una por una). Si se
-  // indica una cantidad, esta manda: 0 unidades = agotado automáticamente.
-  let stock = null;
+  // Una cantidad vacía equivale a cero unidades y a pieza agotada.
+  // Si se indica una cantidad, esta manda: 0 = agotado; más de 0 = disponible.
+  let stock = 0;
   if (stockRaw !== undefined && stockRaw !== null && stockRaw !== '') {
     stock = Number(stockRaw);
     if (!Number.isFinite(stock) || stock < 0 || !Number.isInteger(stock)) {
@@ -283,7 +281,9 @@ function validateProductInput(fields) {
 function publicProduct(p) {
   if (!p) return p;
   const { stock, price, currency, ...rest } = p;
-  return { ...rest, stock: stock === undefined ? null : stock };
+  const quantity = stock === undefined || stock === null || stock === '' ? 0 : Number(stock);
+  const normalizedStock = Number.isFinite(quantity) && quantity > 0 ? quantity : 0;
+  return { ...rest, stock: normalizedStock, inStock: rest.inStock !== false && normalizedStock > 0 };
 }
 
 // ============================================================
@@ -503,7 +503,7 @@ async function handleApi(req, res, pathname, query) {
     if (brand) products = products.filter((p) => p.brand === brand);
     if (model) products = products.filter(p => isAdmin ? p.model === model : require('./lib/product-search').matchesModel(p, model, brand));
     if (category) products = products.filter((p) => p.category === category);
-    if (inStockOnly) products = products.filter((p) => p.inStock !== false);
+    if (inStockOnly) products = products.filter((p) => p.inStock !== false && Number(p.stock) > 0);
     if (q) {
       const brands = store.getBrands();
       const categories = store.getCategories();
