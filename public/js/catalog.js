@@ -171,19 +171,23 @@
   }
 
   /* ------------------------- Pintar piezas ------------------------- */
+  function isOutOfStock(p) {
+    return p.inStock === false || p.stock === undefined || p.stock === null || Number(p.stock) <= 0;
+  }
+
   function cardHTML(p) {
-    var agotado = p.inStock === false;
+    var agotado = isOutOfStock(p);
     var tag = agotado ? 'Agotado' : nameOfCategory(p.category);
     var media = p.image
       ? '<img src="' + esc(photoURL(p.image, 320)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" fetchpriority="low" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="ph" hidden>🔧</span>'
       : '<span class="ph">🔧</span>';
     var priceHTML = '';
-    var stockHTML = p.stock !== undefined && p.stock !== null
-      ? '<div class="product-stock">Unidades disponibles: <strong>' + esc(p.stock) + '</strong></div>'
-      : '';
+    var stockHTML = agotado
+      ? '<div class="product-stock product-stock-off">Agotado · 0 unidades</div>'
+      : '<div class="product-stock">Unidades disponibles: <strong>' + esc(p.stock) + '</strong></div>';
 
     return '<article class="product-card" data-id="' + esc(p.id) + '">' +
-             '<div class="product-media">' + media + '<span class="product-tag">' + esc(tag) + '</span></div>' +
+             '<div class="product-media">' + media + '<span class="product-tag' + (agotado ? ' product-tag-off' : '') + '">' + esc(tag) + '</span></div>' +
              '<div class="product-body">' +
                '<h4>' + esc(p.name) + '</h4>' +
                '<div class="product-sku">' + esc(vehicleLabel(p)) + (p.sku ? ' · ' + esc(p.sku) : '') + '</div>' +
@@ -236,12 +240,12 @@
     }
     if (modalInfo) {
       modalInfo.innerHTML =
-        '<span class="badge ' + (p.inStock === false ? 'badge-off' : 'badge-on') + '">' + (p.inStock === false ? 'Agotado' : 'Disponible') + '</span>' +
+        '<span class="badge ' + (isOutOfStock(p) ? 'badge-off' : 'badge-on') + '">' + (isOutOfStock(p) ? 'Agotado' : 'Disponible') + '</span>' +
         '<h3>' + esc(p.name) + '</h3>' +
         '<p><strong>Vehículo:</strong> ' + esc(vehicleLabel(p)) + '<br>' +
         '<strong>Categoría:</strong> ' + esc(nameOfCategory(p.category)) +
         (p.sku ? '<br><strong>Código:</strong> ' + esc(p.sku) : '') +
-        (p.stock !== undefined && p.stock !== null ? '<br><strong>Unidades disponibles:</strong> ' + esc(p.stock) : '') + '</p>' +
+        '<br><strong>Unidades disponibles:</strong> ' + (isOutOfStock(p) ? '0' : esc(p.stock)) + '</p>' +
         (p.description ? '<p>' + esc(p.description) + '</p>' : '') +
         '<div class="modal-actions">' +
           '<a class="btn btn-primary" target="_blank" rel="noopener noreferrer" href="' + esc(waLink('Hola, me interesa esta pieza: ' + p.name + (p.sku ? ' (código ' + p.sku + ')' : '') + '. ¿Está disponible?')) + '">Consultar por WhatsApp</a>' +
